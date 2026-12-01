@@ -205,7 +205,6 @@ INSERT INTO `spell_area` (`spell`,`area`,`quest_start`,`quest_end`,`aura_spell`,
 
 DELETE FROM `areatrigger_teleport` WHERE `id` IN (5046,5061,5080,5187,5190,5332,5334,5338,5340,5461);
 INSERT INTO `areatrigger_teleport` (`id`,`name`,`target_map`,`target_position_x`,`target_position_y`,`target_position_z`,`target_orientation`) VALUES
-(5046,'The Gate Classic',1,-6162,-1331,-169,2.3),
 (5061,'q12710: ground',571,6179.99,-2023.06,245.26,5.46005),
 (5080,'q12710: floor1',571,6166.97,-2016.03,411.954,2.90437),
 (5187,'Teleportation pad, Garm''s Rise -> K3',571,6153.08,-1074.07,403.478,2.04995),
@@ -214,6 +213,7 @@ INSERT INTO `areatrigger_teleport` (`id`,`name`,`target_map`,`target_position_x`
 (5334,'q12019: floor1 after quest done',571,3801.91,3587.51,49.309,1.56295),
 (5338,'q12019: floor2 after quest done',571,3737.85,3559.91,298.52,4.4092),
 (5340,'q12019: floor2 before quest done',571,3688.66,3577.32,473.338,6.01852),
+(5046,'The Gate Classic',1,-6162,-1331,-169,2.3),
 (5461,'Waygate sholazar -> un''goro',1,-6162.12,-1331.69,-168.965,2.39285);
 
 -- ==== fishing
@@ -340,6 +340,10 @@ INSERT INTO `reference_loot_template` (`entry`,`item`,`ChanceOrQuestChance`,`loo
 (43723,43722,1.25,1,1,1,1),
 (43723,43723,1.25,1,1,1,1);
 INSERT INTO `fishing_loot_template` (`entry`,`item`,`ChanceOrQuestChance`,`lootmode`,`groupid`,`mincountOrRef`,`maxcount`) VALUES
+(4395,43722,100,1,0,-43722,1),
+(4395,43723,100,1,0,-43723,1),
+(4395,45328,-25,1,0,1,1),
+(4395,45903,-25,1,0,1,1),
 (66,37705,0.2,1,1,1,1),
 (66,40199,10,1,0,1,1),
 (66,41806,22,1,1,1,1),
@@ -440,15 +444,11 @@ INSERT INTO `fishing_loot_template` (`entry`,`item`,`ChanceOrQuestChance`,`lootm
 (4395,43694,1.3349,1,0,1,1),
 (4395,43695,0.5544,1,0,1,1),
 (4395,43696,0.543,1,0,1,1),
-(4395,43722,100,1,0,-43722,1),
-(4395,43723,100,1,0,-43723,1),
 (4395,45190,4.9205,1,0,1,1),
 (4395,45194,4.8336,1,0,1,1),
 (4395,45196,4.9264,1,0,1,1),
 (4395,45198,4.9195,1,0,1,1),
 (4395,45200,4.8602,1,0,1,1),
-(4395,45328,-25,1,0,1,1),
-(4395,45903,-25,1,0,1,1),
 (4646,36781,10,1,1,1,1),
 (4646,37705,0.2,1,1,1,1),
 (4646,41802,20,1,1,1,1),
