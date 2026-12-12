@@ -723,6 +723,16 @@ target_include_directories(pet_transport_support_tests PRIVATE
 
 add_test(NAME pet_transport_support_tests COMMAND pet_transport_support_tests)
 
+add_executable(loot_lockout_tests
+  LootLockoutTests.cpp
+)
+
+target_include_directories(loot_lockout_tests PRIVATE
+  ${CMAKE_SOURCE_DIR}/src/server/game/Loot
+)
+
+add_test(NAME loot_lockout_tests COMMAND loot_lockout_tests)
+
 add_executable(loot_count_tests
   LootCountTests.cpp
 )
@@ -733,6 +743,16 @@ target_include_directories(loot_count_tests PRIVATE
 )
 
 add_test(NAME loot_count_tests COMMAND loot_count_tests)
+
+add_executable(kill_reward_rules_tests
+  KillRewardRulesTests.cpp
+)
+
+target_include_directories(kill_reward_rules_tests PRIVATE
+  ${CMAKE_SOURCE_DIR}/src/server/game/Loot
+)
+
+add_test(NAME kill_reward_rules_tests COMMAND kill_reward_rules_tests)
 
 add_executable(loot_packet_encoding_tests
   LootPacketEncodingTests.cpp
@@ -748,6 +768,16 @@ target_include_directories(loot_packet_encoding_tests PRIVATE
 
 add_test(NAME loot_packet_encoding_tests COMMAND loot_packet_encoding_tests)
 
+add_executable(bonus_loot_rules_tests
+  BonusLootRulesTests.cpp
+)
+
+target_include_directories(bonus_loot_rules_tests PRIVATE
+  ${CMAKE_SOURCE_DIR}/src/server/game/Loot
+)
+
+add_test(NAME bonus_loot_rules_tests COMMAND bonus_loot_rules_tests)
+
 add_executable(loot_object_guid_tests
   LootObjectGuidTests.cpp
 )
@@ -759,6 +789,16 @@ target_include_directories(loot_object_guid_tests PRIVATE
 )
 
 add_test(NAME loot_object_guid_tests COMMAND loot_object_guid_tests)
+
+add_executable(item_spec_rules_tests
+  ItemSpecRulesTests.cpp
+)
+
+target_include_directories(item_spec_rules_tests PRIVATE
+  ${CMAKE_SOURCE_DIR}/src/server/game/Loot
+)
+
+add_test(NAME item_spec_rules_tests COMMAND item_spec_rules_tests)
 
 add_executable(darkmoon_shooting_gallery_tests
   DarkmoonShootingGalleryTests.cpp
