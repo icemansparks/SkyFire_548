@@ -1038,3 +1038,25 @@ add_test(NAME gurubashi_arena_policy_tests COMMAND gurubashi_arena_policy_tests)
 add_executable(daily_quest_status_tests DailyQuestStatusTests.cpp)
 target_include_directories(daily_quest_status_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/game/Entities/Player)
 add_test(NAME daily_quest_status_tests COMMAND daily_quest_status_tests)
+
+add_executable(md5_hash_tests
+  ${CMAKE_SOURCE_DIR}/src/server/shared/Cryptography/MD5.cpp
+  MD5HashTests.cpp
+)
+
+target_include_directories(md5_hash_tests PRIVATE
+  ${CMAKE_BINARY_DIR}
+  ${CMAKE_SOURCE_DIR}/src/server/shared
+  ${CMAKE_SOURCE_DIR}/src/server/shared/Cryptography
+  ${CMAKE_SOURCE_DIR}/src/server/shared/Debugging
+  ${CMAKE_SOURCE_DIR}/src/server/shared/Dynamic
+  ${CMAKE_SOURCE_DIR}/src/server/shared/Platform
+  ${CMAKE_SOURCE_DIR}/src/server/shared/Threading
+  ${OPENSSL_INCLUDE_DIR}
+)
+
+target_link_libraries(md5_hash_tests
+  ${OPENSSL_LIBRARIES}
+)
+
+add_test(NAME md5_hash_tests COMMAND md5_hash_tests)
