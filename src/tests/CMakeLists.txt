@@ -189,6 +189,28 @@ target_link_libraries(totp_tests
 
 add_test(NAME totp_tests COMMAND totp_tests)
 
+add_executable(md5_hash_tests
+  ${CMAKE_SOURCE_DIR}/src/server/shared/Cryptography/MD5.cpp
+  MD5HashTests.cpp
+)
+
+target_include_directories(md5_hash_tests PRIVATE
+  ${CMAKE_BINARY_DIR}
+  ${CMAKE_SOURCE_DIR}/src/server/shared
+  ${CMAKE_SOURCE_DIR}/src/server/shared/Cryptography
+  ${CMAKE_SOURCE_DIR}/src/server/shared/Debugging
+  ${CMAKE_SOURCE_DIR}/src/server/shared/Dynamic
+  ${CMAKE_SOURCE_DIR}/src/server/shared/Platform
+  ${CMAKE_SOURCE_DIR}/src/server/shared/Threading
+  ${OPENSSL_INCLUDE_DIR}
+)
+
+target_link_libraries(md5_hash_tests
+  ${OPENSSL_LIBRARIES}
+)
+
+add_test(NAME md5_hash_tests COMMAND md5_hash_tests)
+
 add_executable(account_data_utils_tests
   ${CMAKE_SOURCE_DIR}/src/server/shared/Utilities/AccountDataUtils.cpp
   AccountDataUtilsTests.cpp
