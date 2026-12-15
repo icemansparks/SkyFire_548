@@ -41,7 +41,7 @@ namespace
     bool PackCalendarTime(time_t time, uint32& packed)
     {
         tm lt;
-        if (!Skyfire::LocalTime(time, lt) || lt.tm_year - 100 > 31)
+        if (!Skyfire::LocalTime(time, lt) || lt.tm_year < 100 || lt.tm_year - 100 > 31)
             return false;
 
         packed = uint32(lt.tm_year - 100) << 24 | lt.tm_mon << 20 | (lt.tm_mday - 1) << 14 | lt.tm_wday << 11 | lt.tm_hour << 6 | lt.tm_min;
@@ -131,12 +131,13 @@ void WorldSession::HandleCalendarGetCalendar(WorldPacket& /*recvData*/)
         bool dbcDates = holiday->CalendarFilterType == 0 || holiday->CalendarFilterType == 2;
         if (dbcDates)
         {
-            std::copy(std::begin(holiday->Date), std::end(holiday->Date), dates);
+            // The source core sends only the first 11 dates and zero after them.
+            std::copy(holiday->Date, holiday->Date + CalendarHolidayDates, dates);
             std::copy(std::begin(holiday->Duration), std::end(holiday->Duration), durations);
             std::copy(std::begin(holiday->CalendarFlags), std::end(holiday->CalendarFlags), flags);
             tm start;
             if (holiday->CalendarFilterType == 0 && Skyfire::LocalTime(gameEvent.start, start))
-                dates[0] = (dates[0] & ~0x7FFu) | (start.tm_wday & 0x7) << 11 | (start.tm_hour & 0x1F) << 6 | (start.tm_min & 0x3F);
+                dates[0] = (dates[0] & ~0x3FFFu) | (start.tm_wday & 0x7) << 11 | (start.tm_hour & 0x1F) << 6 | (start.tm_min & 0x3F);
         }
         else
         {
@@ -153,6 +154,8 @@ void WorldSession::HandleCalendarGetCalendar(WorldPacket& /*recvData*/)
         }
 
         std::string texture = holiday->TextureFilename ? holiday->TextureFilename : "";
+        if (texture.size() > 63)                         // the length field has 6 bits
+            texture.resize(63);
         data.WriteBits(texture.size(), 6);
 
         holidaysInfoBuffer << dates[7] << dates[0] << flags[8] << dates[12] << dates[16] << dates[21] << dates[14] << dates[8];
