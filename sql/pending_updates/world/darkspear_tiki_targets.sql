@@ -1,6 +1,7 @@
 -- Echo Isles training grounds: the Tiki Targets (38038) wake the Novice Darkspear trainees.
 -- The novices react to data 0 1 by attacking the closest Tiki Target (their SmartAI comes with the
--- Kalimdor SmartAI rows), but nothing set that data, so they stood idle.
+-- Kalimdor SmartAI rows), but nothing set that data. The novices still fight by aggro, but the targets
+-- cast no visual, regenerate health and cast no death spell.
 -- Source: alexkulya/pandaria_5.4.8 world release 2026_08_16, smart_scripts 38038 and timed action
 -- lists 3803800 to 3803802. On respawn (SmartAI::InitializeAI raises it at first load too) the target
 -- runs one list at random: a visual, then data 0 1 on every novice entry within 50 yd.
