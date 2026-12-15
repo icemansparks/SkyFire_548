@@ -8065,16 +8065,16 @@ void Player::ModifyCurrency(uint32 id, int32 count, bool printLog/* = true*/, bo
             {
                 WorldPacket packet(SMSG_UPDATE_CURRENCY, 12);
                 packet << uint32(id);
-                packet << int32(newQuantity / precision);
                 packet << uint32(itr->second.Flags);
-                packet.WriteBit(newTrackedQuantity);
-                packet.WriteBit(0); // do not suppress chat log
+                packet << int32(newQuantity / precision);
                 packet.WriteBit(newWeekQuantity);
+                packet.WriteBit(0); // do not suppress chat log
+                packet.WriteBit(newTrackedQuantity);
                 packet.FlushBits();
-                if (newTrackedQuantity)
-                    packet << uint32(newTrackedQuantity / precision);
                 if (newWeekQuantity)
                     packet << uint32(newWeekQuantity / precision);
+                if (newTrackedQuantity)
+                    packet << uint32(newTrackedQuantity / precision);
                 GetSession()->SendPacket(&packet);
             }
         }
@@ -8082,21 +8082,22 @@ void Player::ModifyCurrency(uint32 id, int32 count, bool printLog/* = true*/, bo
         {
             WorldPacket packet(SMSG_UPDATE_CURRENCY, 12);
 
-            packet << uint32(id); // 44 Type
-            packet << int32(newQuantity / precision); // 16 Quantity
-            packet << uint32(itr->second.Flags); // 24 Flags
+            // 5.4.8 wire order: id, flags, quantity, then weekly before tracked (season) quantity.
+            packet << uint32(id);
+            packet << uint32(itr->second.Flags);
+            packet << int32(newQuantity / precision);
 
-            packet.WriteBit(newTrackedQuantity); //32
-            packet.WriteBit(!printLog); //20 SuppressChatLog
-            packet.WriteBit(newWeekQuantity); //40
+            packet.WriteBit(newWeekQuantity);
+            packet.WriteBit(!printLog); // SuppressChatLog
+            packet.WriteBit(newTrackedQuantity);
 
             packet.FlushBits();
 
-            if (newTrackedQuantity)
-                packet << uint32(newTrackedQuantity / precision); // 28 TrackedQuantity
-
             if (newWeekQuantity)
-                packet << uint32(newWeekQuantity / precision); // 36 WeeklyQuantity
+                packet << uint32(newWeekQuantity / precision);
+
+            if (newTrackedQuantity)
+                packet << uint32(newTrackedQuantity / precision);
 
             GetSession()->SendPacket(&packet);
 
