@@ -7,6 +7,7 @@
 #include "TimeUtils.h"
 
 #include <iostream>
+#include <vector>
 
 namespace
 {
@@ -215,6 +216,58 @@ namespace
 
         return passed;
     }
+    bool TestUpcomingStarts()
+    {
+        using GameEventSchedule::Rule;
+        bool passed = true;
+        time_t farEnd = MakeLocalTime(2037, 12, 31);
+
+        // Darkmoon Faire between two faires: the next three first Sundays.
+        std::vector<time_t> starts = GameEventSchedule::GetUpcomingStarts(Rule::MonthlyFirstWeekday,
+            MakeLocalTime(2026, 12, 15), MakeLocalTime(2026, 9, 6), farEnd, 40320, DarkmoonFaireDurationMinutes, 0, 3);
+        passed &= Expect(starts.size() == 3 && HasLocalDate(starts[0], 2027, 1, 3)
+            && HasLocalDate(starts[1], 2027, 2, 7) && HasLocalDate(starts[2], 2027, 3, 7),
+            "Darkmoon Faire calendar dates should be the next first Sundays");
+
+        // A running faire is listed first.
+        starts = GameEventSchedule::GetUpcomingStarts(Rule::MonthlyFirstWeekday,
+            MakeLocalTime(2026, 12, 8), MakeLocalTime(2026, 9, 6), farEnd, 40320, DarkmoonFaireDurationMinutes, 0, 2);
+        passed &= Expect(starts.size() == 2 && HasLocalDate(starts[0], 2026, 12, 6) && HasLocalDate(starts[1], 2027, 1, 3),
+            "A running Darkmoon Faire should be the first calendar date");
+
+        // No date at or after the event's end.
+        starts = GameEventSchedule::GetUpcomingStarts(Rule::MonthlyFirstWeekday,
+            MakeLocalTime(2026, 12, 15), MakeLocalTime(2026, 9, 6), MakeLocalTime(2027, 2, 7), 40320, DarkmoonFaireDurationMinutes, 0, 5);
+        passed &= Expect(starts.size() == 1 && HasLocalDate(starts[0], 2027, 1, 3),
+            "Calendar dates should stop at the event's end");
+        starts = GameEventSchedule::GetUpcomingStarts(Rule::MonthlyFirstWeekday,
+            MakeLocalTime(2026, 12, 15), MakeLocalTime(2013, 1, 1), MakeLocalTime(2020, 12, 31), 40320, DarkmoonFaireDurationMinutes, 0, 5);
+        passed &= Expect(starts.empty(), "An ended event should have no calendar dates");
+
+        // Interval events count whole periods from their first start.
+        time_t first = MakeLocalTime(2026, 1, 4, 14);
+        starts = GameEventSchedule::GetUpcomingStarts(Rule::Interval,
+            first + 7 * 24 * 3600 + 3 * 3600, first, farEnd, 7 * 24 * 60, 120, 0, 2);
+        passed &= Expect(starts.size() == 2 && starts[0] == first + 14 * 24 * 3600 && starts[1] == first + 21 * 24 * 3600,
+            "An interval event should list the next period starts");
+        starts = GameEventSchedule::GetUpcomingStarts(Rule::Interval,
+            first - 3600, first, farEnd, 7 * 24 * 60, 120, 0, 1);
+        passed &= Expect(starts.size() == 1 && starts[0] == first, "A future interval event should start at its first start");
+
+        // Winter Veil in January still runs from the previous December.
+        starts = GameEventSchedule::GetUpcomingStarts(Rule::AnnualDate,
+            MakeLocalTime(2027, 1, 1), MakeLocalTime(2013, 12, 15, 5), farEnd, 0, 25920, 0, 2);
+        passed &= Expect(starts.size() == 2 && HasLocalDate(starts[0], 2026, 12, 15, 5) && HasLocalDate(starts[1], 2027, 12, 15, 5),
+            "Winter Veil should list the running season first");
+
+        // Pilgrim's Bounty after this year's week: next year's Sunday before the fourth Thursday.
+        starts = GameEventSchedule::GetUpcomingStarts(Rule::PilgrimsBounty,
+            MakeLocalTime(2026, 12, 15), MakeLocalTime(2013, 1, 1), farEnd, 525600, 10080, 0, 1);
+        passed &= Expect(starts.size() == 1 && HasLocalDate(starts[0], 2027, 11, 21),
+            "Pilgrim's Bounty should list next November's week");
+
+        return passed;
+    }
 }
 
 int main()
@@ -226,5 +279,6 @@ int main()
     passed &= TestMonthlyTransitions();
     passed &= TestWinterVeil();
     passed &= TestAnnualOverrides();
+    passed &= TestUpcomingStarts();
     return passed ? 0 : 1;
 }

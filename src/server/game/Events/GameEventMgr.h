@@ -95,6 +95,8 @@ public:
     ActiveEvents const& GetActiveEventList() const { return m_ActiveEvents; }
     GameEventDataMap const& GetEventMap() const { return mGameEvent; }
     bool CheckOneGameEvent(uint16 entry) const;
+    // Start times of the event's running or next windows, by the same schedule rules as CheckOneGameEvent.
+    std::vector<time_t> GetUpcomingEventStarts(uint16 entry, time_t currentTime, uint32 maxCount) const;
     uint32 NextCheck(uint16 entry) const;
     void LoadFromDB();
     uint32 Update();

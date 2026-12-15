@@ -270,4 +270,89 @@ uint32 GameEventSchedule::GetSecondsUntilWeeklyDateTransition(time_t currentTime
         return GetSecondsUntil(currentTime, window.End);
     time_t next;
     return AddLocalMinutes(window.Start, 7 * 24 * 60, next) ? GetSecondsUntil(currentTime, next) : 0;
+
+}
+
+namespace
+{
+    // The step-th window start counted from the period containing currentTime (step 0).
+    bool GetCandidateStart(GameEventSchedule::Rule rule, time_t currentTime, time_t firstStart,
+        uint32 occurenceMinutes, int weekday, int step, time_t& start)
+    {
+        switch (rule)
+        {
+            case GameEventSchedule::Rule::Interval:
+            {
+                if (!occurenceMinutes)
+                {
+                    start = firstStart;
+                    return step == 0;
+                }
+
+                time_t period = time_t(occurenceMinutes) * 60;
+                time_t index = (currentTime > firstStart ? (currentTime - firstStart) / period : 0) + step;
+                start = firstStart + index * period;
+                return index >= 0;
+            }
+            case GameEventSchedule::Rule::MonthlyFirstWeekday:
+                return GetFirstWeekdayOfMonth(currentTime, step, weekday, start);
+            case GameEventSchedule::Rule::PilgrimsBounty:
+            {
+                tm reference;
+                if (!Skyfire::LocalTime(currentTime, reference))
+                    return false;
+                reference.tm_year += step;
+                reference.tm_mon = 0;
+                reference.tm_mday = 1;
+                reference.tm_hour = reference.tm_min = reference.tm_sec = 0;
+                reference.tm_isdst = -1;
+                time_t referenceTime = mktime(&reference);
+                GameEventSchedule::EventWindow window;
+                if (referenceTime == time_t(-1) || !GameEventSchedule::GetPilgrimsBountyWindow(referenceTime, window))
+                    return false;
+                start = window.Start;
+                return true;
+            }
+            case GameEventSchedule::Rule::AnnualDate:
+            {
+                tm anchor, current;
+                if (!Skyfire::LocalTime(firstStart, anchor) || !Skyfire::LocalTime(currentTime, current))
+                    return false;
+                anchor.tm_year = current.tm_year + step;
+                anchor.tm_isdst = -1;
+                start = mktime(&anchor);
+                return start != time_t(-1);
+            }
+        }
+
+        return false;
+    }
+}
+
+std::vector<time_t> GameEventSchedule::GetUpcomingStarts(Rule rule, time_t currentTime, time_t firstStart, time_t end,
+    uint32 occurenceMinutes, uint32 durationMinutes, int weekday, uint32 maxCount)
+{
+    std::vector<time_t> starts;
+    if (!durationMinutes)
+        return starts;
+
+    uint32 windowMinutes = rule == Rule::PilgrimsBounty ? 7 * 24 * 60 : durationMinutes;
+
+    // Step -1 covers a window that began in the previous period and still runs, such as Winter Veil in January.
+    for (int step = -1; starts.size() < maxCount && step <= int(maxCount); ++step)
+    {
+        time_t start, windowEnd;
+        if (!GetCandidateStart(rule, currentTime, firstStart, occurenceMinutes, weekday, step, start))
+            continue;
+        if (start >= end)
+            break;
+        if (start < firstStart || !AddLocalMinutes(start, windowMinutes, windowEnd) || windowEnd <= currentTime)
+            continue;
+        if (!starts.empty() && start <= starts.back())
+            continue;
+
+        starts.push_back(start);
+    }
+
+    return starts;
 }

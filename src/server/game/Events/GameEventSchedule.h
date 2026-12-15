@@ -9,6 +9,7 @@
 #include "Define.h"
 
 #include <ctime>
+#include <vector>
 
 namespace GameEventSchedule
 {
@@ -44,6 +45,19 @@ namespace GameEventSchedule
     bool GetAnnualDateWindow(time_t currentTime, time_t firstStart, uint32 durationMinutes, EventWindow& window);
     bool IsAnnualDateActive(time_t currentTime, time_t firstStart, uint32 durationMinutes);
     uint32 GetSecondsUntilAnnualDateTransition(time_t currentTime, time_t firstStart, uint32 durationMinutes);
+
+    enum class Rule
+    {
+        Interval,            // every occurenceMinutes after firstStart
+        MonthlyFirstWeekday, // GetMonthlyFirstWeekdayWindow
+        PilgrimsBounty,      // GetPilgrimsBountyWindow
+        AnnualDate           // GetAnnualDateWindow
+    };
+
+    // Window starts in order, beginning with the window running at currentTime or else the next one.
+    // At most maxCount; none before firstStart and none at or after end.
+    std::vector<time_t> GetUpcomingStarts(Rule rule, time_t currentTime, time_t firstStart, time_t end,
+        uint32 occurenceMinutes, uint32 durationMinutes, int weekday, uint32 maxCount);
 }
 
 #endif
