@@ -792,6 +792,7 @@ public:
 
     void TriggeringLinkedGameObject(uint32 trapEntry, Unit* target);
 
+    bool IsNeverVisible() const OVERRIDE;
     bool IsAlwaysVisibleFor(WorldObject const* seer) const OVERRIDE;
     bool IsInvisibleDueToDespawn() const OVERRIDE;
 
