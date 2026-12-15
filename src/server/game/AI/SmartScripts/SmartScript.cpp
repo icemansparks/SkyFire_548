@@ -1136,6 +1136,11 @@ void SmartScript::ProcessAction(SmartScriptHolder& e, Unit* unit, uint32 var0, u
             if (!me)
                 break;
 
+            // A unit playing dead (SPELL_AURA_FEIGN_DEATH) neither starts a fight nor is
+            // picked as a victim: closest-creature targets still count it as alive.
+            if (me->HasFlag(UNIT_FIELD_FLAGS2, UNIT_FLAG2_FEIGN_DEATH))
+                break;
+
             ObjectList* targets = GetTargets(e, unit);
             if (!targets)
                 break;
@@ -1144,6 +1149,9 @@ void SmartScript::ProcessAction(SmartScriptHolder& e, Unit* unit, uint32 var0, u
             {
                 if (IsUnit(*itr))
                 {
+                    if ((*itr)->ToUnit()->HasFlag(UNIT_FIELD_FLAGS2, UNIT_FLAG2_FEIGN_DEATH))
+                        continue;
+
                     me->AI()->AttackStart((*itr)->ToUnit());
                     break;
                 }
