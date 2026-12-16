@@ -1806,6 +1806,7 @@ public:
     void RemoveRewardedQuest(uint32 quest_id);
 
     void SetDailyQuestStatus(uint32 quest_id);
+    bool IsDailyQuestDone(uint32 quest_id) const;
     void SetWeeklyQuestStatus(uint32 quest_id);
     void SetMonthlyQuestStatus(uint32 quest_id);
     void SetSeasonalQuestStatus(uint32 quest_id);
@@ -3332,6 +3333,7 @@ protected:
     typedef std::set<uint32> SeasonalQuestSet;
     typedef UNORDERED_MAP<uint32, SeasonalQuestSet> SeasonalEventQuestMap;
     QuestSet m_timedquests;
+    QuestSet m_dailyquests;
     QuestSet m_weeklyquests;
     QuestSet m_monthlyquests;
     SeasonalEventQuestMap m_seasonalquests;
