@@ -32,7 +32,24 @@ Copied events should probably have a new owner
 #include "DatabaseEnv.h"
 #include "GuildMgr.h"
 #include "ArenaTeamMgr.h"
+#include "GameEventMgr.h"
 #include "WorldSession.h"
+
+namespace
+{
+    // Same bit layout as ByteBuffer::AppendPackedTime; its 5-bit year field ends with 2031.
+    bool PackCalendarTime(time_t time, uint32& packed)
+    {
+        tm lt;
+        if (!Skyfire::LocalTime(time, lt) || lt.tm_year < 100 || lt.tm_year - 100 > 31)
+            return false;
+
+        packed = uint32(lt.tm_year - 100) << 24 | lt.tm_mon << 20 | (lt.tm_mday - 1) << 14 | lt.tm_wday << 11 | lt.tm_hour << 6 | lt.tm_min;
+        return true;
+    }
+
+    uint32 constexpr CalendarHolidayDates = 11;
+}
 
 void WorldSession::HandleCalendarGetCalendar(WorldPacket& /*recvData*/)
 {
@@ -48,10 +65,13 @@ void WorldSession::HandleCalendarGetCalendar(WorldPacket& /*recvData*/)
     ByteBuffer lockoutInfoBuffer;
     ByteBuffer invitesInfoBuffer;
     ByteBuffer eventsInfoBuffer;
+    ByteBuffer holidaysInfoBuffer;
+    uint32 holidayCount = 0;
     WorldPacket data(SMSG_CALENDAR_SEND_CALENDAR, 1000); // Average size if no instance
     size_t resetPos = data.bitwpos();
     data.WriteBits(0, 20);  // Reset placeholder
-    data.WriteBits(0, 16);  // Holidays -> fuck that shit... Necessary to find out when this should be sent
+    size_t holidayPos = data.bitwpos();
+    data.WriteBits(0, 16);  // Holiday placeholder
     size_t lockoutPos = data.bitwpos();
     data.WriteBits(0, 20);  // Lockout placeholder
 
@@ -88,6 +108,68 @@ void WorldSession::HandleCalendarGetCalendar(WorldPacket& /*recvData*/)
                 ++counter;
             }
         }
+    }
+
+    // Holiday entry layout from the 5.4.8 core Pandaria 5.4.8 Project (alexkulya),
+    // CalendarHandler.cpp HandleCalendarGetCalendar with SEND_SERVERSIDE_HOLIDAYS.
+    // Weekly fishing contests and Call to Arms repeat from their Holidays.dbc dates; every other
+    // holiday gets the start dates the server runs its game_event on.
+    GameEventMgr::GameEventDataMap const& gameEvents = sGameEventMgr->GetEventMap();
+    for (uint16 entry = 1; entry < gameEvents.size(); ++entry)
+    {
+        GameEventData const& gameEvent = gameEvents[entry];
+        if (gameEvent.holiday_id == HolidayIds::HOLIDAY_NONE || gameEvent.end <= currTime)
+            continue;
+
+        HolidaysEntry const* holiday = sHolidaysStore.LookupEntry(uint32(gameEvent.holiday_id));
+        if (!holiday)
+            continue;
+
+        uint32 dates[MAX_HOLIDAY_DATES] = {};
+        uint32 durations[MAX_HOLIDAY_DURATIONS] = {};
+        uint32 flags[MAX_HOLIDAY_FLAGS];
+        bool dbcDates = holiday->CalendarFilterType == 0 || holiday->CalendarFilterType == 2;
+        if (dbcDates)
+        {
+            // The source core sends only the first 11 dates and zero after them.
+            std::copy(holiday->Date, holiday->Date + CalendarHolidayDates, dates);
+            std::copy(std::begin(holiday->Duration), std::end(holiday->Duration), durations);
+            std::copy(std::begin(holiday->CalendarFlags), std::end(holiday->CalendarFlags), flags);
+            tm start;
+            if (holiday->CalendarFilterType == 0 && Skyfire::LocalTime(gameEvent.start, start))
+                dates[0] = (dates[0] & ~0x3FFFu) | (start.tm_wday & 0x7) << 11 | (start.tm_hour & 0x1F) << 6 | (start.tm_min & 0x3F);
+        }
+        else
+        {
+            std::vector<time_t> starts = sGameEventMgr->GetUpcomingEventStarts(entry, currTime, CalendarHolidayDates);
+            uint32 dateCount = 0;
+            for (time_t start : starts)
+                if (PackCalendarTime(start, dates[dateCount]))
+                    ++dateCount;
+            if (!dateCount)
+                continue;
+
+            durations[0] = gameEvent.length / MINUTE;
+            std::fill(std::begin(flags), std::end(flags), 3);
+        }
+
+        std::string texture = holiday->TextureFilename ? holiday->TextureFilename : "";
+        if (texture.size() > 63)                         // the length field has 6 bits
+            texture.resize(63);
+        data.WriteBits(texture.size(), 6);
+
+        holidaysInfoBuffer << dates[7] << dates[0] << flags[8] << dates[12] << dates[16] << dates[21] << dates[14] << dates[8];
+        holidaysInfoBuffer << int32(holiday->CalendarFilterType) << dates[24] << durations[7] << dates[13] << durations[2];
+        holidaysInfoBuffer << dates[10] << durations[6] << dates[6] << dates[23] << uint32(holiday->Priority) << dates[19];
+        holidaysInfoBuffer << flags[9] << durations[8] << dates[9] << durations[1] << flags[6] << flags[1] << dates[4];
+        holidaysInfoBuffer << durations[0] << dates[20] << dates[18] << dates[2] << dates[25] << flags[7] << uint32(holiday->Id);
+        holidaysInfoBuffer << durations[4] << dates[22];
+        holidaysInfoBuffer.WriteString(texture);
+        holidaysInfoBuffer << dates[1] << flags[2] << durations[9] << dates[3] << dates[15] << flags[3] << durations[3];
+        holidaysInfoBuffer << flags[4] << dates[5] << dates[17] << flags[5] << uint32(holiday->Region) << flags[0] << dates[11];
+        holidaysInfoBuffer << uint32(holiday->Looping) << durations[5];
+
+        ++holidayCount;
     }
 
     data.WriteBits(invites.size(), 19);
@@ -172,8 +254,10 @@ void WorldSession::HandleCalendarGetCalendar(WorldPacket& /*recvData*/)
 
     data.FlushBits();
     data.PutBits(lockoutPos, counter, 20);
+    data.PutBits(holidayPos, holidayCount, 16);
     data.append(eventsInfoBuffer);
     data.append(lockoutInfoBuffer);
+    data.append(holidaysInfoBuffer);
     data.append(invitesInfoBuffer);
     data.AppendPackedTime(currTime);                       // zone time
 

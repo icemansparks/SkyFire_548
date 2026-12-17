@@ -1738,6 +1738,24 @@ void GameEventMgr::HandleQuestComplete(uint32 quest_id)
     }
 }
 
+std::vector<time_t> GameEventMgr::GetUpcomingEventStarts(uint16 entry, time_t currentTime, uint32 maxCount) const
+{
+    GameEventData const& event = mGameEvent[entry];
+    if (event.state != GAMEEVENT_NORMAL)
+        return std::vector<time_t>();
+
+    GameEventSchedule::Rule rule = GameEventSchedule::Rule::Interval;
+    if (event.holiday_id == HolidayIds::HOLIDAY_FEAST_OF_WINTER_VEIL)
+        rule = GameEventSchedule::Rule::AnnualDate;
+    else if (event.holiday_id == HolidayIds::HOLIDAY_PILGRIMS_BOUNTY)
+        rule = GameEventSchedule::Rule::PilgrimsBounty;
+    else if (event.holiday_id == HolidayIds::HOLIDAY_DARKMOON_FAIRE_TEROKKAR)
+        rule = GameEventSchedule::Rule::MonthlyFirstWeekday;
+
+    return GameEventSchedule::GetUpcomingStarts(rule, currentTime, event.start, event.end,
+        event.occurence, event.length, 0, maxCount);
+}
+
 bool GameEventMgr::CheckOneGameEventConditions(uint16 event_id)
 {
     for (GameEventConditionMap::const_iterator itr = mGameEvent[event_id].conditions.begin(); itr != mGameEvent[event_id].conditions.end(); ++itr)
