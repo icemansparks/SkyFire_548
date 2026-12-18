@@ -723,6 +723,16 @@ target_include_directories(pet_transport_support_tests PRIVATE
 
 add_test(NAME pet_transport_support_tests COMMAND pet_transport_support_tests)
 
+add_executable(loot_lockout_tests
+  LootLockoutTests.cpp
+)
+
+target_include_directories(loot_lockout_tests PRIVATE
+  ${CMAKE_SOURCE_DIR}/src/server/game/Loot
+)
+
+add_test(NAME loot_lockout_tests COMMAND loot_lockout_tests)
+
 add_executable(loot_count_tests
   LootCountTests.cpp
 )
