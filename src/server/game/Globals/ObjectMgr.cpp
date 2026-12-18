@@ -5543,10 +5543,10 @@ void ObjectMgr::LoadTavernAreaTriggers()
         restArea.BoxZ = fields[8].GetFloat();
         restArea.BoxOrientation = fields[9].GetFloat();
 
-        // An id missing from AreaTrigger.dbc is an inn whose trigger the 5.4.8 client no longer has
-        // (Falconwing Square lost 4486 after 3.3.5). The client never reports it, so only the
-        // position check in Player::UpdateRestAreaState rests there.
-        if (sAreaTriggerStore.LookupEntry(restArea.TriggerId) && !IsTavernAreaTrigger(restArea.TriggerId))
+        // The client never reports an id missing from AreaTrigger.dbc (Falconwing Square lost 4486
+        // after 3.3.5), so only the position check in Player::UpdateRestAreaState rests there.
+        if (!Skyfire::Rest::IsRestAreaTriggerAllowed(sAreaTriggerStore.LookupEntry(restArea.TriggerId) != NULL,
+            IsTavernAreaTrigger(restArea.TriggerId)))
         {
             SF_LOG_ERROR("sql.sql", "Table `areatrigger_tavern_rest_area` has override for non-tavern area trigger %u.", restArea.TriggerId);
             continue;

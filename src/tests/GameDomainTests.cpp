@@ -1868,6 +1868,13 @@ namespace
         passed &= Expect(!Skyfire::Rest::IsInsideInnArea(falconwing, 530, 9491.64f, -6856.79f, 17.5121f),
             "The square in front of the Falconwing Square Inn should not be inside its footprint");
 
+        passed &= Expect(Skyfire::Rest::IsRestAreaTriggerAllowed(false, false),
+            "A rest area id missing from AreaTrigger.dbc should load as a server-only inn");
+        passed &= Expect(Skyfire::Rest::IsRestAreaTriggerAllowed(true, true),
+            "A rest area on a tavern trigger should load");
+        passed &= Expect(!Skyfire::Rest::IsRestAreaTriggerAllowed(true, false),
+            "A rest area on a DBC trigger that is not a tavern should be refused");
+
         Skyfire::Rest::InnAreaBounds empty;
         passed &= Expect(!Skyfire::Rest::HasInnAreaBounds(empty),
             "Empty inn bounds should not be considered a footprint");

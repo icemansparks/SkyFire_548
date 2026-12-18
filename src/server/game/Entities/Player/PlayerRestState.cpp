@@ -56,6 +56,11 @@ namespace Rest
             std::fabs(z - bounds.Z) <= bounds.BoxZ / 2.0f + padding;
     }
 
+    bool IsRestAreaTriggerAllowed(bool inAreaTriggerDbc, bool isTavernTrigger)
+    {
+        return !inAreaTriggerDbc || isTavernTrigger;
+    }
+
     std::string FormatInnAreaBounds(InnAreaBounds const& bounds)
     {
         std::ostringstream output;
