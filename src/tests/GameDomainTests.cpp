@@ -1848,6 +1848,35 @@ namespace
         passed &= Expect(!Skyfire::Rest::IsInsideInnArea(lakeshire, 1, -9219.37f, -2149.94f, 70.606f),
             "Inn footprints should reject positions on a different map");
 
+        // Falconwing Square Inn: 3.3.5 AreaTrigger.dbc 4486, which 5.4.8 no longer has
+        Skyfire::Rest::InnAreaBounds falconwing;
+        falconwing.MapId = 530;
+        falconwing.X = 9477.67f;
+        falconwing.Y = -6858.70f;
+        falconwing.Z = 17.3575f;
+        falconwing.BoxX = 45.61f;
+        falconwing.BoxY = 21.47f;
+        falconwing.BoxZ = 43.11f;
+        falconwing.BoxOrientation = 5.48f;
+
+        passed &= Expect(Skyfire::Rest::IsInsideInnArea(falconwing, 530, 9476.91f, -6859.21f, 17.4246f),
+            "Innkeeper Delaniel should stand inside the Falconwing Square Inn footprint");
+        passed &= Expect(Skyfire::Rest::IsInsideInnArea(falconwing, 530, 9461.38f, -6849.34f, 17.499f),
+            "The Falconwing Square Inn's back chairs should be inside its footprint");
+        passed &= Expect(!Skyfire::Rest::IsInsideInnArea(falconwing, 530, 9500.13f, -6842.25f, 16.407f),
+            "The Falconwing Square mailbox outside the inn should not be inside its footprint");
+        passed &= Expect(!Skyfire::Rest::IsInsideInnArea(falconwing, 530, 9491.64f, -6856.79f, 17.5121f),
+            "The square in front of the Falconwing Square Inn should not be inside its footprint");
+
+        int const dbcEntry = 0;
+        int const* const noDbcEntry = NULL;
+        passed &= Expect(Skyfire::Rest::IsRestAreaTriggerAllowed(noDbcEntry, false),
+            "A rest area id missing from AreaTrigger.dbc should load as a server-only inn");
+        passed &= Expect(Skyfire::Rest::IsRestAreaTriggerAllowed(&dbcEntry, true),
+            "A rest area on a tavern trigger should load");
+        passed &= Expect(!Skyfire::Rest::IsRestAreaTriggerAllowed(&dbcEntry, false),
+            "A rest area on a DBC trigger that is not a tavern should be refused");
+
         Skyfire::Rest::InnAreaBounds empty;
         passed &= Expect(!Skyfire::Rest::HasInnAreaBounds(empty),
             "Empty inn bounds should not be considered a footprint");

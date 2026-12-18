@@ -30,6 +30,14 @@ namespace Rest
     bool HasInnAreaBounds(InnAreaBounds const& bounds);
     bool IsInsideInnArea(InnAreaBounds const& bounds, uint32 mapId, float x, float y, float z, float padding = 0.0f);
     std::string FormatInnAreaBounds(InnAreaBounds const& bounds);
+
+    // A rest area row may name a tavern trigger, or an id missing from AreaTrigger.dbc (dbcEntry null):
+    // an inn whose trigger the 5.4.8 client no longer has. A DBC trigger that is not a tavern is refused.
+    template<class Entry>
+    bool IsRestAreaTriggerAllowed(Entry const* dbcEntry, bool isTavernTrigger)
+    {
+        return !dbcEntry || isTavernTrigger;
+    }
 }
 }
 
