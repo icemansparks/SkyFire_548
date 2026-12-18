@@ -689,6 +689,16 @@ add_executable(battle_pet_packet_tests
 
 add_test(NAME battle_pet_packet_tests COMMAND battle_pet_packet_tests)
 
+add_executable(wild_battle_interrupt_rules_tests
+  WildBattleInterruptRulesTests.cpp
+)
+
+target_include_directories(wild_battle_interrupt_rules_tests PRIVATE
+  ${CMAKE_SOURCE_DIR}/src/server/game/BattlePet
+)
+
+add_test(NAME wild_battle_interrupt_rules_tests COMMAND wild_battle_interrupt_rules_tests)
+
 add_executable(gossip_schema_tests
   ${CMAKE_SOURCE_DIR}/src/server/game/Globals/GossipSchema.cpp
   GossipSchemaTests.cpp
