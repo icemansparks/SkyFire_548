@@ -17,6 +17,7 @@ typedef std::set<BattlePet*> BattlePetSet;
 
 class Player;
 class Creature;
+class Unit;
 
 enum
 {
@@ -183,6 +184,10 @@ public:
     }
     void ApplyActivePetBattlePlayerState(float faceX, float faceY);
     void ClearActivePetBattle();
+    // Ends a running wild battle when another player or a unit a player controls attacks the owner.
+    bool EndWildPetBattleAttackedBy(Unit const* attacker);
+    // Ends a running wild battle with no winner and shields the owner; false when none runs.
+    bool InterruptWildPetBattle();
     bool HasActivePetBattle() const { return m_activePetBattle.IsActive(); }
     bool IsPetBattlePvpQueued() const { return m_petBattlePvpQueued; }
     void SetPetBattlePvpQueued(bool queued) { m_petBattlePvpQueued = queued; }

@@ -7,6 +7,7 @@
 #include "Battlefield.h"
 #include "BattlefieldMgr.h"
 #include "Battleground.h"
+#include "BattlePetMgr.h"
 #include "CellImpl.h"
 #include "Common.h"
 #include "ConditionMgr.h"
@@ -302,6 +303,11 @@ void Unit::SetInCombatWith(Unit* enemy)
 
 void Unit::CombatStart(Unit* target, bool initialAggro)
 {
+    // a player attacking someone in a wild pet battle breaks the battle up (5.4.8)
+    if (Player* victim = target->ToPlayer())
+        if (BattlePetMgr* battlePetMgr = victim->GetBattlePetMgr())
+            battlePetMgr->EndWildPetBattleAttackedBy(this);
+
     if (initialAggro)
     {
         if (!target->IsStandState())

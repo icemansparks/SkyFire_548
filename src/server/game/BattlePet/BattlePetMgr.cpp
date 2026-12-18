@@ -21,6 +21,7 @@
 #include "QuestDef.h"
 #include "SpellAuraDefines.h"
 #include "Util.h"
+#include "WildBattleInterruptRules.h"
 #include "World.h"
 #include "WorldPacket.h"
 #include "WorldSession.h"
@@ -981,6 +982,41 @@ void BattlePetMgr::ClearActivePetBattleWorldObjectState()
 
     if (Creature* creature = ObjectAccessor::GetCreature(*m_owner, worldObjectGuid))
         m_owner->UpdateVisibilityOf(creature);
+}
+
+bool BattlePetMgr::EndWildPetBattleAttackedBy(Unit const* attacker)
+{
+    if (!m_owner || !attacker)
+        return false;
+
+    bool const ownUnit = attacker == m_owner || attacker->GetCharmerOrOwnerGUID() == m_owner->GetGUID();
+    if (!Skyfire::WildBattleInterrupt::AttackEndsBattle(
+            m_activePetBattle.IsActive() && !m_activePetBattle.IsFinished(), m_activePetBattle.IsPvP(),
+            attacker->IsControlledByPlayer(), ownUnit))
+        return false;
+
+    return InterruptWildPetBattle();
+}
+
+// The battle ends with no winner: no forfeit penalty and no rewards, the pets keep the damage they took,
+// and the wild pet, only hidden from the owner while they fought, shows up again as it was. The client
+// closes the battle on the finished packet alone, without a final round screen.
+bool BattlePetMgr::InterruptWildPetBattle()
+{
+    if (!m_owner || !m_activePetBattle.IsActive() || m_activePetBattle.IsFinished()
+        || m_activePetBattle.IsPvP())
+        return false;
+
+    m_activePetBattle.Finish(PET_BATTLE_WINNER_NONE);
+
+    WorldPacket finished = Skyfire::BattlePetPackets::BuildFinishedPacket();
+    m_owner->SendDirectMessage(&finished);
+
+    ClearActivePetBattle();
+    SaveToDb();
+
+    m_owner->CastSpell(m_owner, Skyfire::WildBattleInterrupt::SPELL_PET_BATTLE_SHIELDED, true);
+    return true;
 }
 
 void BattlePetMgr::ClearActivePetBattlePlayerState()
