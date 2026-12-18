@@ -560,7 +560,7 @@ public:
     void HandleActivateTaxiExpressOpcode(WorldPacket& recvPacket);
 
 
-    void BuildPartyMemberStatsChangedPacket(Player* player, WorldPacket* data);
+    void BuildPartyMemberStatsChangedPacket(Player* player, WorldPacket* data, uint32 mask);
 
     void DoLootRelease(uint64 lguid);
 

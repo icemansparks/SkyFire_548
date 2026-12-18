@@ -986,14 +986,17 @@ void WorldSession::HandleRaidReadyCheckFinishedOpcode(WorldPacket& /*recvData*/)
     // Is any reaction need?
 }
 
-void WorldSession::BuildPartyMemberStatsChangedPacket(Player* player, WorldPacket* data)
+void WorldSession::BuildPartyMemberStatsChangedPacket(Player* player, WorldPacket* data, uint32 mask)
 {
-    uint32 mask = player->GetGroupUpdateFlag();
     ObjectGuid guid = player->GetGUID();
     ByteBuffer databuff;
 
     if (mask == GROUP_UPDATE_FLAG_NONE)
         return;
+
+    // Partial updates carry the member status too, and FullUpdate below stays 0, as other 5.4.8
+    // cores send this packet; the client draws an out-of-range member from these updates.
+    mask |= GROUP_UPDATE_FLAG_STATUS;
 
     // Both aura blocks below are commented out, so these flags must not be advertised - the client
     // reads the bytes that follow as an aura array off a count that was never written. This has to
@@ -1014,7 +1017,7 @@ void WorldSession::BuildPartyMemberStatsChangedPacket(Player* player, WorldPacke
     data->WriteBit(0); // ForEnemy
     data->WriteBit(guid[1]);
     data->WriteBit(guid[4]);
-    data->WriteBit(1); // FullUpdate
+    data->WriteBit(0); // FullUpdate
     data->WriteBit(guid[6]);
     data->WriteBit(guid[2]);
     data->WriteBit(guid[7]);
@@ -1278,11 +1281,14 @@ void WorldSession::HandleRequestPartyMemberStatsOpcode(WorldPacket& recvData)
     recvData.ReadGuidBytes(guid, 3, 6, 5, 2, 1, 4, 0, 7);
 
     Player* player = HashMapHolder<Player>::Find(guid);
-    if (!player)
+    if (!player || !player->GetGroup() || player->GetGroup() != GetPlayer()->GetGroup())
         return;
 
+    // Answer with the full set, position included, so a member who is out of sight range and
+    // standing still is known to the client without waiting for its next change.
     WorldPacket data;
-    BuildPartyMemberStatsChangedPacket(player, &data);
+    BuildPartyMemberStatsChangedPacket(player, &data, GROUP_UPDATE_FULL);
+    SendPacket(&data);
 }
 
 void WorldSession::HandleRequestRaidInfoOpcode(WorldPacket& /*recvData*/)
