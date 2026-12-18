@@ -1767,7 +1767,8 @@ void WorldSession::HandleBattlePetWildRequest(WorldPacket& recvData)
         return;
 
     BattlePetMgr* battlePetMgr = player->GetBattlePetMgr();
-    if (player->IsInCombat())
+    // death ends combat, so a dead player passes the combat check below
+    if (!player->IsAlive() || player->IsInCombat())
     {
         battlePetMgr->SendPetBattleRequestFailed(PET_BATTLE_REQUEST_FAILED_INVALID_TARGET);
         return;
