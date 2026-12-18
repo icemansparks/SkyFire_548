@@ -2856,6 +2856,10 @@ void Spell::DoAllEffectOnTarget(TargetInfo* target)
         }
         caster->DealDamageMods(damageInfo.target, damageInfo.damage, &damageInfo.absorb);
 
+        // sparring
+        if (Creature* victimCreature = damageInfo.target->ToCreature())
+            damageInfo.damage = victimCreature->CalculateDamageForSparring(damageInfo.attacker, damageInfo.damage);
+
         // Send log damage message to client
         caster->SendSpellNonMeleeDamageLog(&damageInfo);
 

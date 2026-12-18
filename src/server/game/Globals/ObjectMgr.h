@@ -771,6 +771,7 @@ public:
     EquipmentInfo const* GetEquipmentInfo(uint32 entry, int8& id);
     CreatureAddon const* GetCreatureAddon(uint32 lowguid);
     CreatureAddon const* GetCreatureTemplateAddon(uint32 entry);
+    std::vector<float> const* GetCreatureTemplateSparringValues(uint32 entry) const;
     ItemTemplate const* GetItemTemplate(uint32 entry);
     ItemTemplateContainer const* GetItemTemplateStore() const { return &_itemTemplateStore; }
 
@@ -1000,6 +1001,7 @@ public:
     void LoadGraveyardOrientations();
     void LoadCreatureTemplates();
     void LoadCreatureTemplateAddons();
+    void LoadCreatureTemplateSparring();
     void CheckCreatureTemplate(CreatureTemplate const* cInfo);
     void LoadTempSummons();
     void LoadCreatures();
@@ -1596,6 +1598,7 @@ private:
     CreatureModelContainer _creatureModelStore;
     CreatureAddonContainer _creatureAddonStore;
     CreatureAddonContainer _creatureTemplateAddonStore;
+    CreatureTemplateSparringContainer _creatureTemplateSparringStore;
     EquipmentInfoContainer _equipmentInfoStore;
     LinkedRespawnContainer _linkedRespawnStore;
     CreatureLocaleContainer _creatureLocaleStore;
