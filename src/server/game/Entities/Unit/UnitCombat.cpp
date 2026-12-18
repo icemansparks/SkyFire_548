@@ -1337,11 +1337,6 @@ void Unit::CalcAbsorbResist(Unit* victim, SpellSchoolMask schoolMask, DamageEffe
             uint32 split_absorb = 0;
             DealDamageMods(caster, splitted, &split_absorb);
 
-            // sparring
-            if (Creature* victimCreature = victim->ToCreature())
-                if (victimCreature->ShouldFakeDamageFrom(this))
-                    dmgInfo.ModifyDamage(-int32(dmgInfo.GetDamage()));
-
             SendSpellNonMeleeDamageLog(caster, (*itr)->GetSpellInfo()->Id, splitted, schoolMask, split_absorb, 0, false, 0, false);
 
             CleanDamage cleanDamage = CleanDamage(splitted, 0, WeaponAttackType::BASE_ATTACK, MeleeHitOutcome::MELEE_HIT_NORMAL);
@@ -1448,10 +1443,13 @@ void Unit::AttackerStateUpdate(Unit* victim, WeaponAttackType attType, bool extr
         // Send log damage message to client
         DealDamageMods(victim, damageInfo.damage, &damageInfo.absorb);
 
-        // sparring
+        // sparring: the log shows the clamped damage, and swings at the line as fake hits
         if (Creature* victimCreature = victim->ToCreature())
+        {
             if (victimCreature->ShouldFakeDamageFrom(this))
                 damageInfo.HitInfo |= HITINFO_FAKE_DAMAGE;
+            damageInfo.damage = victimCreature->CalculateDamageForSparring(this, damageInfo.damage);
+        }
 
         SendAttackStateUpdate(&damageInfo);
 
