@@ -5545,7 +5545,7 @@ void ObjectMgr::LoadTavernAreaTriggers()
 
         // The client never reports an id missing from AreaTrigger.dbc (Falconwing Square lost 4486
         // after 3.3.5), so only the position check in Player::UpdateRestAreaState rests there.
-        if (!Skyfire::Rest::IsRestAreaTriggerAllowed(sAreaTriggerStore.LookupEntry(restArea.TriggerId) != NULL,
+        if (!Skyfire::Rest::IsRestAreaTriggerAllowed(sAreaTriggerStore.LookupEntry(restArea.TriggerId),
             IsTavernAreaTrigger(restArea.TriggerId)))
         {
             SF_LOG_ERROR("sql.sql", "Table `areatrigger_tavern_rest_area` has override for non-tavern area trigger %u.", restArea.TriggerId);
