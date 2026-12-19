@@ -9900,12 +9900,6 @@ void Player::SendLoot(uint64 guid, LootType loot_type, bool isAoE)
             return;
         }
 
-        if (loot_type == LootType::LOOT_PICKPOCKETING && IsFriendlyTo(creature))
-        {
-            SendLootRelease(guid);
-            return;
-        }
-
         loot = &creature->loot;
 
         if (loot_type == LootType::LOOT_PICKPOCKETING)

@@ -103,7 +103,7 @@ void WorldSession::HandleAutostoreLootItemOpcode(WorldPacket& recvData)
         {
             Creature* creature = GetPlayer()->GetMap()->GetCreature(guid);
 
-            bool lootAllowed = creature && creature->IsAlive() == (player->getClass() == CLASS_ROGUE && creature->lootForPickPocketed);
+            bool lootAllowed = creature && creature->IsAlive() == creature->lootForPickPocketed;
 
             if (!lootAllowed || (!creature->IsWithinDistInMap(_player, INTERACTION_DISTANCE) && !isAoE))
             {
@@ -186,7 +186,7 @@ void WorldSession::HandleLootMoneyOpcode(WorldPacket& /*recvData*/)
             case HIGHGUID_VEHICLE:
             {
                 Creature* creature = player->GetMap()->GetCreature(guid);
-                bool lootAllowed = creature && creature->IsAlive() == (player->getClass() == CLASS_ROGUE && creature->lootForPickPocketed);
+                bool lootAllowed = creature && creature->IsAlive() == creature->lootForPickPocketed;
                 if (lootAllowed && (creature->IsWithinDistInMap(player, INTERACTION_DISTANCE) || isAoE))
                 {
                     loot = &creature->loot;
@@ -454,7 +454,7 @@ void WorldSession::DoLootRelease(uint64 lguid)
     {
         Creature* creature = GetPlayer()->GetMap()->GetCreature(lguid);
 
-        bool lootAllowed = creature && creature->IsAlive() == (player->getClass() == CLASS_ROGUE && creature->lootForPickPocketed);
+        bool lootAllowed = creature && creature->IsAlive() == creature->lootForPickPocketed;
         if (!lootAllowed || (player->GetLootGUID() == lguid && !creature->IsWithinDistInMap(_player, INTERACTION_DISTANCE)))
             return;
 

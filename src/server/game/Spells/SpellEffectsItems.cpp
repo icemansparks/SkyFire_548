@@ -245,8 +245,9 @@ void Spell::EffectPickPocket(SpellEffIndex /*effIndex*/)
     if (m_caster->GetTypeId() != TypeID::TYPEID_PLAYER)
         return;
 
-    // victim must be creature and attackable
-    if (!unitTarget || unitTarget->GetTypeId() != TypeID::TYPEID_UNIT || m_caster->IsFriendlyTo(unitTarget))
+    // Whether the victim may be friendly is up to the spell's targets: rogue Pick Pocket needs an
+    // enemy, while spell-click quest spells (113343 Family Heirlooms) pick a friendly NPC by entry.
+    if (!unitTarget || unitTarget->GetTypeId() != TypeID::TYPEID_UNIT)
         return;
 
     // victim have to be alive and humanoid or undead
