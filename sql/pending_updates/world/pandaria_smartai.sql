@@ -11,7 +11,8 @@
 -- No transaction wraps the file: the world tables are MyISAM, which cannot roll back. A statement that fails
 -- is fixed and the file run again, which the replace-first statements allow. AIName is set last, so a run
 -- that stops early leaves no type on SmartAI without its rows. A row no event can fire is dropped and listed.
--- 624 creature types, 27 gameobject types, 4 areatriggers, 9640 spawns; 13 timed action lists, 0 waypoint paths, 11 condition rows, 0 rows that never fire dropped, 37 types skipped.
+-- 624 creature types, 27 gameobject types, 4 areatriggers, 9640 spawns; 13 timed action lists, 0 waypoint paths, 11 condition rows, 1 rows that never fire dropped, 37 types skipped.
+-- row 1 of creature 62386 never fires, dropped: event 8 spell 131053 not in Spell.dbc
 -- skipped creature 54763: 5.4.8 C++ script npc_nectarbreeze_farmer too (8 spawns)
 -- skipped creature 55201: SmartAI action 114 means MOVE_OFFSET / UNUSED (2 spawns)
 -- skipped creature 55490: SmartAI action 114 means MOVE_OFFSET / UNUSED (3 spawns)
@@ -2177,7 +2178,6 @@ INSERT INTO `smart_scripts` (`entryorguid`,`source_type`,`id`,`link`,`event_type
 (62306,0,0,0,0,0,100,0,0,0,3400,4700,11,122120,64,0,0,0,0,2,0,0,0,0,0,0,0,'Cast Fear of Heights'),
 (62306,0,1,0,0,0,100,0,9000,13000,19000,22000,11,122119,2,0,0,0,0,2,0,0,0,0,0,0,0,'Cast\nFear of Abandonment'),
 (62386,0,0,0,4,0,100,0,0,0,0,0,11,121602,0,0,0,0,0,2,0,0,0,0,0,0,0,'Sapfly - On Aggro - Cast Sapfly Bite'),
-(62386,0,1,0,8,0,100,0,131053,0,0,0,49,0,0,0,0,0,0,7,0,0,0,0,0,0,0,'Sapfly - On SpellHit - Start Attack'),
 (62440,0,0,0,11,0,100,0,0,0,0,0,11,125645,0,0,0,0,0,1,0,0,0,0,0,0,0,'Cast Arcane Unmaking'),
 (62440,0,1,0,9,0,100,2,0,30,12000,15000,11,125450,0,0,0,0,0,2,0,0,0,0,0,0,0,'Cast Spirit Split'),
 (62448,0,0,0,11,0,100,0,0,0,0,0,11,122086,0,0,0,0,0,1,0,0,0,0,0,0,0,'Cast Corruption'),
