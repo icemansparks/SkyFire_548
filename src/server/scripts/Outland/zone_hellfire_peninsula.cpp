@@ -123,7 +123,7 @@ enum AncestralWolf
 {
     EMOTE_WOLF_LIFT_HEAD            = 0,
     EMOTE_WOLF_HOWL                 = 1,
-    SAY_WOLF_WELCOME                = 2,
+    SAY_RYGA_WELCOME                = 0,
 
     SPELL_ANCESTRAL_WOLF_BUFF       = 29981,
 
@@ -183,7 +183,7 @@ public:
                     break;
                 case 50:
                     if (pRyga && pRyga->IsAlive() && !pRyga->IsInCombat())
-                        pRyga->AI()->Talk(SAY_WOLF_WELCOME);
+                        pRyga->AI()->Talk(SAY_RYGA_WELCOME);
                     break;
             }
         }
