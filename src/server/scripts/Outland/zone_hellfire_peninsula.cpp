@@ -123,7 +123,7 @@ enum AncestralWolf
 {
     EMOTE_WOLF_LIFT_HEAD            = 0,
     EMOTE_WOLF_HOWL                 = 1,
-    SAY_WOLF_WELCOME                = 2,
+    SAY_RYGA_WELCOME                = 0,
 
     SPELL_ANCESTRAL_WOLF_BUFF       = 29981,
 
@@ -159,7 +159,14 @@ public:
         {
             pRyga = NULL;
             DoCast(me, SPELL_ANCESTRAL_WOLF_BUFF, true);
+            // The wolf is a guide, not a fighter: it takes its owner's faction, so hostile creatures
+            // next to its path would fight it, and once that combat ends it evades back along the
+            // path while its owner walks on.
+            me->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_NPC);
         }
+
+        // The escort's line-of-sight aggro attacks hostile creatures without checking the flag above.
+        void AttackStart(Unit* /*who*/) OVERRIDE { }
 
         void MoveInLineOfSight(Unit* who) OVERRIDE
 
@@ -183,7 +190,7 @@ public:
                     break;
                 case 50:
                     if (pRyga && pRyga->IsAlive() && !pRyga->IsInCombat())
-                        pRyga->AI()->Talk(SAY_WOLF_WELCOME);
+                        pRyga->AI()->Talk(SAY_RYGA_WELCOME);
                     break;
             }
         }
