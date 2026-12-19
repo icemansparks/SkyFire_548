@@ -161,6 +161,10 @@ public:
             DoCast(me, SPELL_ANCESTRAL_WOLF_BUFF, true);
         }
 
+        // The wolf is a guide, not a fighter: it takes its owner's faction, so the escort's
+        // line-of-sight aggro would send it after every hostile creature next to its path.
+        void AttackStart(Unit* /*who*/) OVERRIDE { }
+
         void MoveInLineOfSight(Unit* who) OVERRIDE
 
         {
