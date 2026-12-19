@@ -159,10 +159,13 @@ public:
         {
             pRyga = NULL;
             DoCast(me, SPELL_ANCESTRAL_WOLF_BUFF, true);
+            // The wolf is a guide, not a fighter: it takes its owner's faction, so hostile creatures
+            // next to its path would fight it, and once that combat ends it evades back along the
+            // path while its owner walks on.
+            me->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_NPC);
         }
 
-        // The wolf is a guide, not a fighter: it takes its owner's faction, so the escort's
-        // line-of-sight aggro would send it after every hostile creature next to its path.
+        // The escort's line-of-sight aggro attacks hostile creatures without checking the flag above.
         void AttackStart(Unit* /*who*/) OVERRIDE { }
 
         void MoveInLineOfSight(Unit* who) OVERRIDE
