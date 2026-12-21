@@ -4,7 +4,7 @@
 -- other value a row already held stay.
 -- 5.4.8 leaves these empty too, so they are from the Cataclysm 4.3.4 world DB (TDB 434.22011):
 -- 178547, 178549, 180670, 184654, 188093, 188094, 188095, 188097, 188098, 188099, 188427, 188714, 190631, 192076
--- 29 page texts of these books and plaques come along.
+-- 29 page texts of these books and plaques come along; a page that already exists stays.
 
 UPDATE `gameobject_template` SET `name` = 'Wanted Poster', `type` = 5, `data0` = 1, `data1` = 1 WHERE `entry` = 69 AND `name` = 'unk name' AND `type` = 0;
 UPDATE `gameobject_template` SET `name` = 'The Great Ossuary', `type` = 8, `data0` = 1283, `data1` = 10 WHERE `entry` = 1283 AND `name` = 'unk name' AND `type` = 0;
@@ -1004,11 +1004,7 @@ UPDATE `gameobject_template` SET `name` = 'The Ancient Brazier', `type` = 8 WHER
 UPDATE `gameobject_template` SET `name` = 'Manor Mistmantle', `type` = 8 WHERE `entry` = 301070 AND `name` = 'unk name' AND `type` = 0;
 UPDATE `gameobject_template` SET `name` = 'Obsidian Tree Hollow', `type` = 8 WHERE `entry` = 301094 AND `name` = 'unk name' AND `type` = 0;
 
-DELETE FROM `page_text` WHERE `entry` IN (
-    3614,4457,4459,4460,4461,4462,4463,4464,4465,4500,4502,4504,4506,4514,4516,4519,4528,4542,4543,4559,
-    4563,4603,4636,4645,4673,4720,4770,4779,4819
-);
-INSERT INTO `page_text` (`entry`,`text`,`next_page`) VALUES
+INSERT IGNORE INTO `page_text` (`entry`,`text`,`next_page`) VALUES
 (3614,'Citizens of Orgrimmar, beware the soothsayers and prophets of doom that have taken over our streets. Do not be taken in by their mad raving. They only want to weaken us in the face of our true enemies!',0),
 (4457,'The hozen of the Kun-Lai mountains are unusually aggressive, even by hozen standards. Food and supplies are often scarce in this hostile terrain. When times are hard, the hozen leadership may declare a "ravage" on nearby settlements.$B$BDuring a ravage, every hozen strong enough to walk joins in on a massive swarm attack on nearby villages. In this way, they either acquire enough food to last the winter, or they lose enough of their weakest to ensure their current supplies are enough.$B$BFor years, the Shado-Pan and grummles have maintained an uneasy peace with the hozen in exchange for food tributes. Fear of the Shado-Pan keeps the local tribes in check... Usually.',0),
 (4459,'Read, pupil, and know that I am called Jubeka Shadowbreaker, and it is my duty to share some of the wisdom of our order with those who have the skill to read this document.\r\n\r\nAfter the fall of Deathwing, it was clear that the sorcery of the warlocks was sorely lacking in bite when compared to the threats facing Azeroth. So our council of six warlocks gathered to discuss how best to investigate the new magics witnessed by these threats.',4460),
