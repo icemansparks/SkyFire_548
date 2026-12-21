@@ -2970,6 +2970,21 @@ void WorldSession::SendLoadCUFProfiles()
 #define JOIN_THE_ALLIANCE 1
 #define JOIN_THE_HORDE    0
 
+// The login skipped the account's faction mounts while the character had no faction.
+static void LearnAccountSpellsOfNewFaction(Player* player, uint32 accountId)
+{
+    QueryResult result = CharacterDatabase.PQuery("SELECT spell FROM account_spell WHERE account = %u AND active = 1 AND disabled = 0", accountId);
+    if (!result)
+        return;
+
+    do
+    {
+        uint32 spellId = (*result)[0].GetUInt32();
+        if (!player->HasSpell(spellId))
+            player->learnSpell(spellId, false);
+    } while (result->NextRow());
+}
+
 void WorldSession::HandleSelectFactionOpcode(WorldPacket& recvPacket)
 {
     UInt32Request request = ReadUInt32Request(recvPacket);
@@ -2981,6 +2996,7 @@ void WorldSession::HandleSelectFactionOpcode(WorldPacket& recvPacket)
     {
         _player->SetByteValue(UNIT_FIELD_SEX, 0, RACE_PANDAREN_HORDE);
         _player->setFactionForRace(RACE_PANDAREN_HORDE);
+        LearnAccountSpellsOfNewFaction(_player, GetAccountId());
         _player->SaveToDB();
         WorldLocation location(1, 1357.62f, -4373.55f, 26.13f, 0.13f);
         _player->TeleportTo(location);
@@ -2992,6 +3008,7 @@ void WorldSession::HandleSelectFactionOpcode(WorldPacket& recvPacket)
     {
         _player->SetByteValue(UNIT_FIELD_SEX, 0, RACE_PANDAREN_ALLIANCE);
         _player->setFactionForRace(RACE_PANDAREN_ALLIANCE);
+        LearnAccountSpellsOfNewFaction(_player, GetAccountId());
         _player->SaveToDB();
         WorldLocation location(0, -8960.02f, 516.10f, 96.36f, 0.67f);
         _player->TeleportTo(location);
