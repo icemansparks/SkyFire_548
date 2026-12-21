@@ -563,6 +563,8 @@ void CharacterDatabaseConnection::DoPrepareStatements()
     PrepareStatement(CHAR_INS_ACCOUNT_SPELL, "REPLACE INTO account_spell (account, spell, active, disabled) VALUES (?, ?, ?, ?)", CONNECTION_ASYNC);
     PrepareStatement(CHAR_INS_ACCOUNT_SPELL_MERGE, "INSERT INTO account_spell (account, spell, active, disabled) VALUES (?, ?, ?, ?) "
         "ON DUPLICATE KEY UPDATE active = GREATEST(active, VALUES(active)), disabled = LEAST(disabled, VALUES(disabled))", CONNECTION_SYNCH);
+    PrepareStatement(CHAR_INS_ACCOUNT_SPELL_FACTION_CHANGE, "INSERT IGNORE INTO account_spell (account, spell, active, disabled) "
+        "SELECT account, ?, active, disabled FROM account_spell WHERE account = ? AND spell = ?", CONNECTION_ASYNC);
     PrepareStatement(CHAR_DEL_CHAR_STATS, "DELETE FROM character_stats WHERE guid = ?", CONNECTION_ASYNC);
     PrepareStatement(CHAR_INS_CHAR_STATS, "INSERT INTO character_stats (guid, maxhealth, maxpower1, maxpower2, maxpower3, maxpower4, maxpower5, strength, agility, stamina, intellect, spirit, "
         "armor, resHoly, resFire, resNature, resFrost, resShadow, resArcane, blockPct, dodgePct, parryPct, critPct, rangedCritPct, offhandCritPct, spellCritPct, attackPower, rangedAttackPower, "

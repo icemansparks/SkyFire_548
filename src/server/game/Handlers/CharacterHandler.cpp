@@ -3012,6 +3012,17 @@ void WorldSession::HandleCharFactionOrRaceChange(WorldPacket& recvData)
                 stmt->setUInt32(1, (team == TEAM_ALLIANCE ? spell_horde : spell_alliance));
                 stmt->setUInt32(2, lowGuid);
                 trans->Append(stmt);
+
+                // The account gains the counterpart and keeps the original for its characters of the old faction.
+                SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(spell_alliance);
+                if (spellInfo && spellInfo->IsAccountWide())
+                {
+                    stmt = CharacterDatabase.GetPreparedStatement(CHAR_INS_ACCOUNT_SPELL_FACTION_CHANGE);
+                    stmt->setUInt32(0, (team == TEAM_ALLIANCE ? spell_alliance : spell_horde));
+                    stmt->setUInt32(1, GetAccountId());
+                    stmt->setUInt32(2, (team == TEAM_ALLIANCE ? spell_horde : spell_alliance));
+                    trans->Append(stmt);
+                }
             }
 
             // Reputation conversion
