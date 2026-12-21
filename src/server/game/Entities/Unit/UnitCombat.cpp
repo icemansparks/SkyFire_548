@@ -63,6 +63,10 @@ void Unit::DealDamageMods(Unit* victim, uint32& damage, uint32* absorb)
 
 uint32 Unit::DealDamage(Unit* victim, uint32 damage, CleanDamage const* cleanDamage, DamageEffectType damagetype, SpellSchoolMask damageSchoolMask, SpellInfo const* spellProto, bool durabilityLoss)
 {
+    // sparring
+    if (Creature* victimCreature = victim->ToCreature())
+        damage = victimCreature->CalculateDamageForSparring(this, damage);
+
     if (victim->IsAIEnabled)
         victim->GetAI()->DamageTaken(this, damage);
 
@@ -1438,6 +1442,15 @@ void Unit::AttackerStateUpdate(Unit* victim, WeaponAttackType attType, bool extr
         CalculateMeleeDamage(victim, 0, &damageInfo, attType);
         // Send log damage message to client
         DealDamageMods(victim, damageInfo.damage, &damageInfo.absorb);
+
+        // sparring: the log shows the clamped damage, and swings at the line as fake hits
+        if (Creature* victimCreature = victim->ToCreature())
+        {
+            if (victimCreature->ShouldFakeDamageFrom(this))
+                damageInfo.HitInfo |= HITINFO_FAKE_DAMAGE;
+            damageInfo.damage = victimCreature->CalculateDamageForSparring(this, damageInfo.damage);
+        }
+
         SendAttackStateUpdate(&damageInfo);
 
         //TriggerAurasProcOnEvent(damageInfo);
