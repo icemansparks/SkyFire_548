@@ -342,6 +342,7 @@ void AddSC_silithus();
 void AddSC_tanaris();
 void AddSC_teldrassil();
 void AddSC_the_barrens();
+void AddSC_thousand_needles();
 void AddSC_thunder_bluff();
 void AddSC_winterspring();
 
@@ -641,6 +642,8 @@ void AddSC_instance_stormstout_brewery();
 void AddSC_stormstout_brewery();
 // Valley of the four Winds
 void AddSC_valley_of_the_four_winds();
+// Townlong Steppes
+void AddSC_townlong_steppes();
 
 // Pets
 void AddSC_deathknight_pet_scripts();
@@ -1040,6 +1043,7 @@ void AddKalimdorScripts()
     AddSC_tanaris();
     AddSC_teldrassil();
     AddSC_the_barrens();
+    AddSC_thousand_needles();
     AddSC_thunder_bluff();
     AddSC_winterspring();
 
@@ -1366,6 +1370,8 @@ void AddPandariaScripts()
     AddSC_stormstout_brewery();
     // Valley of the four Winds
     AddSC_valley_of_the_four_winds();
+    // Townlong Steppes
+    AddSC_townlong_steppes();
 #endif
 }
 
