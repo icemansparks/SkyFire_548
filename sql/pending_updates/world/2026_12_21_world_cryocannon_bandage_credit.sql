@@ -12,3 +12,12 @@ INSERT INTO `conditions` (`SourceTypeOrReferenceId`, `SourceGroup`, `SourceEntry
 (13, 1, 88452, 0, 1, 31, 0, 3, 47424, 0, 0, 0, 0, '', 'I-Scream Cryocannon - Hits "Freezing the Pipes" Bunny 2'),
 (13, 1, 88452, 0, 2, 31, 0, 3, 47425, 0, 0, 0, 0, '', 'I-Scream Cryocannon - Hits "Freezing the Pipes" Bunny 3'),
 (13, 1, 88452, 0, 3, 31, 0, 3, 47426, 0, 0, 0, 0, '', 'I-Scream Cryocannon - Hits "Freezing the Pipes" Bunny 4');
+
+-- The bunnies hang inside the pipe models, so no caster beside a pipe has line of sight to all of them (64 = ignore it).
+DELETE FROM `disables` WHERE `sourceType` = 0 AND `entry` = 88452;
+INSERT INTO `disables` (`sourceType`, `entry`, `flags`, `params_0`, `params_1`, `comment`) VALUES
+(0, 88452, 64, '', '', 'Ignore LOS for I-Scream Cryocannon - quest 28047 bunnies sit inside the pipes');
+
+-- The Blackguard's CREATURE_TYPEFLAGS_AID_PLAYERS (4096 in the 5.4.8 template, VerifiedBuild 18414) sat in
+-- type_flags2, so a player could not assist him and the bandage was refused with "bad targets".
+UPDATE `creature_template` SET `type_flags` = `type_flags` | 4096, `type_flags2` = `type_flags2` & ~4096 WHERE `entry` = 61692;
