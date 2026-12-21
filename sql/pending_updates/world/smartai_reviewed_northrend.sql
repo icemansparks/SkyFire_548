@@ -357,3 +357,8 @@ INSERT INTO `conditions` (`SourceTypeOrReferenceId`,`SourceGroup`,`SourceEntry`,
 (15,9852,2,0,0,9,0,12919,0,0,0,0,0,'','Gymer - quest The Storm King''s Vengeance taken'),
 (15,10273,0,0,0,9,0,13549,0,0,0,0,0,'','Frost Leopard - quest Tails Up taken'),
 (15,10274,0,0,0,9,0,13549,0,0,0,0,0,'','Icepaw Bear - quest Tails Up taken');
+-- Leftovers of the old Tails Up scripts: nothing calls these four lists or uses the menus 54000 and 55000 any more.
+DELETE FROM `smart_scripts` WHERE `source_type`=9 AND `entryorguid` IN (2931900,2931903,2932700,2932703);
+DELETE FROM `conditions` WHERE `SourceTypeOrReferenceId`=15 AND `SourceGroup` IN (54000,55000);
+DELETE FROM `gossip_menu_option` WHERE `MenuID` IN (54000,55000);
+DELETE FROM `gossip_menu` WHERE `MenuID` IN (54000,55000);
