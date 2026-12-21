@@ -96,7 +96,7 @@ public:
     bool OnGossipHello(Player* player, Creature* creature) OVERRIDE
     {
         player->SEND_GOSSIP_MENU(3873, creature->GetGUID());
-        player->TalkedToCreature(creature->GetEntry(), creature->GetGUID());
+        player->KilledMonsterCredit(creature->GetEntry(), creature->GetGUID());
         creature->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
         return true;
     }

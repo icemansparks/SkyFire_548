@@ -136,7 +136,7 @@ public:
                 }
             }
             player->CLOSE_GOSSIP_MENU();
-            player->TalkedToCreature(creature->GetEntry(), creature->GetGUID());
+            player->KilledMonsterCredit(creature->GetEntry(), creature->GetGUID());
         }
         return true;
     }

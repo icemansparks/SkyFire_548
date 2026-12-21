@@ -70,6 +70,8 @@ public:
         }
 
         player->TalkedToCreature(creature->GetEntry(), creature->GetGUID());
+        // "Speak to" an innkeeper can also be a kill objective (30631, 30649)
+        player->KilledMonsterCredit(creature->GetEntry(), creature->GetGUID());
         player->SEND_GOSSIP_MENU(player->GetGossipTextId(creature), creature->GetGUID());
         return true;
     }
