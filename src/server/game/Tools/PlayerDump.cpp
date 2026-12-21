@@ -11,7 +11,7 @@
 #include "UpdateFields.h"
 #include "World.h"
 
-#define DUMP_TABLE_COUNT 30
+#define DUMP_TABLE_COUNT 31
 
 namespace CharacterDumpFields = Skyfire::PlayerDump::CharacterFields;
 namespace PetDumpFields = Skyfire::PlayerDump::PetFields;
@@ -26,6 +26,7 @@ struct DumpTable
 static DumpTable dumpTables[DUMP_TABLE_COUNT] =
 {
     { "characters",                       DTT_CHARACTER  },
+    { "account_spell",                    DTT_ACCOUNT_SPELL },
     { "character_account_data",           DTT_CHAR_TABLE },
     { "character_achievement",            DTT_CHAR_TABLE },
     { "character_achievement_progress",   DTT_CHAR_TABLE },
@@ -273,6 +274,8 @@ bool PlayerDumpWriter::DumpTable(std::string& dump, uint32 guid, char const* tab
         case DTT_PET_TABLE: fieldname = "guid";      guids = &pets;  break;
         case DTT_MAIL:      fieldname = "receiver";                  break;
         case DTT_MAIL_ITEM: fieldname = "mail_id";   guids = &mails; break;
+        case DTT_ACCOUNT_SPELL:
+                            fieldname = "account";                   break;
         default:            fieldname = "guid";                      break;
     }
 
@@ -346,8 +349,10 @@ bool PlayerDumpWriter::GetDump(uint32 guid, std::string& dump)
     dump += "IMPORTANT NOTE: THIS DUMPFILE IS MADE FOR USE WITH THE 'PDUMP' COMMAND ONLY - EITHER THROUGH INGAME CHAT OR ON CONSOLE!\n";
     dump += "IMPORTANT NOTE: DO NOT apply it directly - it will irreversibly DAMAGE and CORRUPT your database! You have been warned!\n\n";
 
+    uint32 const account = sObjectMgr->GetPlayerAccountIdByGUID(MAKE_NEW_GUID(guid, 0, HIGHGUID_PLAYER));
+
     for (int i = 0; i < DUMP_TABLE_COUNT; ++i)
-        if (!DumpTable(dump, guid, dumpTables[i].name, dumpTables[i].name, dumpTables[i].type))
+        if (!DumpTable(dump, dumpTables[i].type == DTT_ACCOUNT_SPELL ? account : guid, dumpTables[i].name, dumpTables[i].name, dumpTables[i].type))
             return false;
 
     /// @todo Add instance/group..
@@ -560,6 +565,14 @@ DumpReturn PlayerDumpReader::LoadDump(std::string const& file, uint32 account, s
             case DTT_CHAR_TABLE:
             {
                 if (!changenth(line, 1, newguid))           // character_*.guid update
+                    ROLLBACK(DUMP_FILE_BROKEN);
+                break;
+            }
+            case DTT_ACCOUNT_SPELL:
+            {
+                if (!changenth(line, Skyfire::PlayerDump::AccountSpellFields::Account, chraccount)) // account_spell.account update
+                    ROLLBACK(DUMP_FILE_BROKEN);
+                if (!Skyfire::PlayerDump::KeepExistingRow(line)) // the target account may know the spell already
                     ROLLBACK(DUMP_FILE_BROKEN);
                 break;
             }
