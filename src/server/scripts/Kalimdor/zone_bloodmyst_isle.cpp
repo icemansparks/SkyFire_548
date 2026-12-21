@@ -74,12 +74,13 @@ public:
 
 #define C_SUNHAWK_TRIGGER 17974
 
-#define GOSSIP_HELLO_CSA     "[PH] "
-#define GOSSIP_SELECT_CSA1   "[PH] "
-#define GOSSIP_SELECT_CSA2   "[PH] "
-#define GOSSIP_SELECT_CSA3   "[PH] "
-#define GOSSIP_SELECT_CSA4   "[PH] "
-#define GOSSIP_SELECT_CSA5   "[PH] "
+// gossip_menu_option menus of the player's lines, in the order of the talk
+#define MENU_HELLO_CSA       7531
+#define MENU_SELECT_CSA1     7537
+#define MENU_SELECT_CSA2     7536
+#define MENU_SELECT_CSA3     7535
+#define MENU_SELECT_CSA4     7534
+#define MENU_SELECT_CSA5     7533
 
 class npc_captured_sunhawk_agent : public CreatureScript
 {
@@ -92,23 +93,23 @@ public:
         switch (action)
         {
             case GOSSIP_ACTION_INFO_DEF+1:
-                player->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_SELECT_CSA1, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF+2);
+                player->ADD_GOSSIP_ITEM_DB(MENU_SELECT_CSA1, 0, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF+2);
                 player->SEND_GOSSIP_MENU(9137, creature->GetGUID());
                 break;
             case GOSSIP_ACTION_INFO_DEF+2:
-                player->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_SELECT_CSA2, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF+3);
+                player->ADD_GOSSIP_ITEM_DB(MENU_SELECT_CSA2, 0, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF+3);
                 player->SEND_GOSSIP_MENU(9138, creature->GetGUID());
                 break;
             case GOSSIP_ACTION_INFO_DEF+3:
-                player->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_SELECT_CSA3, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF+4);
+                player->ADD_GOSSIP_ITEM_DB(MENU_SELECT_CSA3, 0, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF+4);
                 player->SEND_GOSSIP_MENU(9139, creature->GetGUID());
                 break;
             case GOSSIP_ACTION_INFO_DEF+4:
-                player->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_SELECT_CSA4, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF+5);
+                player->ADD_GOSSIP_ITEM_DB(MENU_SELECT_CSA4, 0, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF+5);
                 player->SEND_GOSSIP_MENU(9140, creature->GetGUID());
                 break;
             case GOSSIP_ACTION_INFO_DEF+5:
-                player->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_SELECT_CSA5, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF+6);
+                player->ADD_GOSSIP_ITEM_DB(MENU_SELECT_CSA5, 0, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF+6);
                 player->SEND_GOSSIP_MENU(9141, creature->GetGUID());
                 break;
             case GOSSIP_ACTION_INFO_DEF+6:
@@ -123,7 +124,7 @@ public:
     {
         if (player->HasAura(31609) && player->GetQuestStatus(9756) == QUEST_STATUS_INCOMPLETE)
         {
-            player->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_HELLO_CSA, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF+1);
+            player->ADD_GOSSIP_ITEM_DB(MENU_HELLO_CSA, 0, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF+1);
             player->SEND_GOSSIP_MENU(9136, creature->GetGUID());
         }
         else
