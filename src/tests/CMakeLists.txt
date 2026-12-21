@@ -927,6 +927,16 @@ target_include_directories(battle_pet_packet_tests PRIVATE ${SKYFIRE_GAME_TEST_I
 
 add_test(NAME game_domain_tests COMMAND game_domain_tests)
 
+add_executable(mount_faction_rules_tests
+  MountFactionRulesTests.cpp
+)
+
+target_include_directories(mount_faction_rules_tests PRIVATE
+  ${CMAKE_SOURCE_DIR}/src/server/game/Entities/Player
+)
+
+add_test(NAME mount_faction_rules_tests COMMAND mount_faction_rules_tests)
+
 add_executable(profession_skill_field_tests ProfessionSkillFieldTests.cpp)
 target_include_directories(profession_skill_field_tests PRIVATE
   ${CMAKE_SOURCE_DIR}/src/server/game/Entities/Object/Updates

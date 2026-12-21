@@ -43,6 +43,7 @@
 #include "Log.h"
 #include "MapInstanced.h"
 #include "MapManager.h"
+#include "MountFactions.h"
 #include "ObjectAccessor.h"
 #include "ObjectMgr.h"
 #include "Opcodes.h"
@@ -3737,6 +3738,10 @@ bool Player::addSpell(uint32 spellId, bool active, bool learning, bool dependent
 
         return false;
     }
+
+    // The row stays in the database for the account's characters of the other faction.
+    if (!Skyfire::MountFactions::CanKnow(spellInfo, getRaceMask()))
+        return false;
 
     PlayerSpellState state = learning ? PLAYERSPELL_NEW : PLAYERSPELL_UNCHANGED;
 
