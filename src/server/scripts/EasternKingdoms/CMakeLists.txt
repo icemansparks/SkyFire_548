@@ -207,6 +207,7 @@ set(scripts_STAT_SRCS
   EasternKingdoms/zone_ghostlands.cpp
   EasternKingdoms/zone_hinterlands.cpp
   EasternKingdoms/zone_isle_of_queldanas.cpp
+  EasternKingdoms/zone_searing_gorge.cpp
   EasternKingdoms/zone_silverpine_forest.cpp
   EasternKingdoms/zone_gurubashi_arena.cpp
   EasternKingdoms/GurubashiArenaPolicy.h

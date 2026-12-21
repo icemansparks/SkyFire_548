@@ -245,6 +245,7 @@ void AddSC_ghostlands();
 void AddSC_gilneas();
 void AddSC_hinterlands();
 void AddSC_isle_of_queldanas();
+void AddSC_searing_gorge();
 void AddSC_silverpine_forest();
 void AddSC_stranglethorn_vale();
 void AddSC_undercity();
@@ -945,6 +946,7 @@ void AddEasternKingdomsScripts()
     AddSC_gilneas();
     AddSC_hinterlands();
     AddSC_isle_of_queldanas();
+    AddSC_searing_gorge();
     AddSC_silverpine_forest();
     AddSC_stranglethorn_vale();
     AddSC_elwynn_forest();
