@@ -10,7 +10,7 @@
 -- No transaction wraps the file: the world tables are MyISAM, which cannot roll back. A statement that fails
 -- is fixed and the file run again, which the replace-first statements allow. AIName is set last, so a run
 -- that stops early leaves no type on SmartAI without its rows. A row no event can fire is dropped and listed.
--- 279 creature types, 23 gameobject types, 4 areatriggers, 2961 spawns in the world DB; 41 timed action lists, 11 waypoint paths, 14 condition rows, 0 rows that never fire dropped, 55 types skipped.
+-- 279 creature types, 23 gameobject types, 4 areatriggers, 2961 spawns in the world DB; 41 timed action lists, 11 waypoint paths, 16 condition rows (2 of them, for 4458 and 4460, are not in the source: they copy its condition on 689, whose rows are the same, so the corpse stays lootable away from the quest pet), 0 rows that never fire dropped, 55 types skipped.
 -- skipped creature 240: world DB C++ script npc_marshal_dughan (1 spawns)
 -- skipped creature 2530: world DB C++ script npc_yenniku (1 spawns)
 -- skipped creature 7955: world DB C++ script npc_mount_vendor (1 spawns)
@@ -2070,8 +2070,10 @@ INSERT INTO `areatrigger_scripts` (`entry`,`ScriptName`) VALUES
 (5998,'SmartTrigger'),
 (6063,'SmartTrigger'),
 (7045,'SmartTrigger');
-DELETE FROM `conditions` WHERE (`SourceTypeOrReferenceId`,`SourceGroup`,`SourceEntry`,`SourceId`,`ElseGroup`,`ConditionTypeOrReference`,`ConditionTarget`,`ConditionValue1`,`ConditionValue2`,`ConditionValue3`) IN ((22,1,4990,2,0,1,0,49097,0,0),(22,1,4990,2,0,9,0,12327,0,0),(22,1,5998,2,0,9,0,26297,0,0),(22,1,7045,2,0,9,0,29547,0,0),(22,1,39097,0,0,9,0,25046,0,0),(22,1,39097,0,0,29,0,66185,30,0),(22,1,41578,0,0,29,0,41603,50,0),(22,1,43196,0,0,29,0,43197,20,0),(22,1,46014,0,0,9,0,27599,0,0),(22,1,47445,0,0,29,0,47488,5,0),(22,1,206947,1,0,16,0,50331671,0,0),(22,3,206947,1,0,16,0,2098208,0,0),(22,5,206947,1,0,16,0,320,0,0),(22,7,206947,1,0,16,0,648,0,0));
+DELETE FROM `conditions` WHERE (`SourceTypeOrReferenceId`,`SourceGroup`,`SourceEntry`,`SourceId`,`ElseGroup`,`ConditionTypeOrReference`,`ConditionTarget`,`ConditionValue1`,`ConditionValue2`,`ConditionValue3`) IN ((22,1,4458,0,0,29,0,42736,50,0),(22,1,4460,0,0,29,0,42736,50,0),(22,1,4990,2,0,1,0,49097,0,0),(22,1,4990,2,0,9,0,12327,0,0),(22,1,5998,2,0,9,0,26297,0,0),(22,1,7045,2,0,9,0,29547,0,0),(22,1,39097,0,0,9,0,25046,0,0),(22,1,39097,0,0,29,0,66185,30,0),(22,1,41578,0,0,29,0,41603,50,0),(22,1,43196,0,0,29,0,43197,20,0),(22,1,46014,0,0,9,0,27599,0,0),(22,1,47445,0,0,29,0,47488,5,0),(22,1,206947,1,0,16,0,50331671,0,0),(22,3,206947,1,0,16,0,2098208,0,0),(22,5,206947,1,0,16,0,320,0,0),(22,7,206947,1,0,16,0,648,0,0));
 INSERT INTO `conditions` (`SourceTypeOrReferenceId`,`SourceGroup`,`SourceEntry`,`SourceId`,`ElseGroup`,`ConditionTypeOrReference`,`ConditionTarget`,`ConditionValue1`,`ConditionValue2`,`ConditionValue3`,`NegativeCondition`,`ErrorType`,`ErrorTextId`,`ScriptName`,`Comment`) VALUES
+(22,1,4458,0,0,29,0,42736,50,0,0,0,0,'','Murkgill Hunter - Lashtail Hatchling within 50 yd'),
+(22,1,4460,0,0,29,0,42736,50,0,0,0,0,'','Murkgill Coldbringer - Lashtail Hatchling within 50 yd'),
 (22,1,4990,2,0,1,0,49097,0,0,0,0,0,'','SAI areatrigger 4990 triggers only if player has aura Out of Body Experience'),
 (22,1,4990,2,0,9,0,12327,0,0,0,0,0,'','SAI areatrigger 4990 triggers only if player has taken Quest Out of Body Experience'),
 (22,1,5998,2,0,9,0,26297,0,0,0,0,0,'','SAI triggers only if player has taken quest The Dawning of a New Day'),
