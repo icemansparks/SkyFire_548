@@ -59,8 +59,6 @@ enum Spells
     SPELL_VILE_GAS_TRIGGER                  = 72285,
 };
 
-#define MUTATED_INFECTION RAID_MODE<int32>(69674, 71224, 73022, 73023)
-
 enum Events
 {
     // Rotface
@@ -123,7 +121,7 @@ class boss_rotface : public CreatureScript
 
             void JustDied(Unit* /*killer*/) OVERRIDE
             {
-                instance->DoRemoveAurasDueToSpellOnPlayers(MUTATED_INFECTION);
+                instance->DoRemoveAurasDueToSpellOnPlayers(SPELL_MUTATED_INFECTION);
                 _JustDied();
                 Talk(SAY_DEATH);
                 if (Creature* professor = Unit::GetCreature(*me, instance->GetData64(DATA_PROFESSOR_PUTRICIDE)))

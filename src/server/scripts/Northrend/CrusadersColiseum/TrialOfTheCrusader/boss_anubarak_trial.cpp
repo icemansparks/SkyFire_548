@@ -91,8 +91,6 @@ enum BossSpells
     SPELL_SPIKE_TELE            = 66170
 };
 
-#define SPELL_PERMAFROST_HELPER RAID_MODE<uint32>(66193, 67855, 67856, 67857)
-
 enum SummonActions
 {
     ACTION_SHADOW_STRIKE    = 0,
@@ -546,7 +544,7 @@ class npc_nerubian_burrower : public CreatureScript
                     }
                     else
                     {
-                        if (!me->HasAura(SPELL_PERMAFROST_HELPER))
+                        if (!me->HasAura(SPELL_PERMAFROST))
                         {
                             DoCast(me, SPELL_SUBMERGE_EFFECT);
                             me->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
