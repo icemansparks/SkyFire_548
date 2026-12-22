@@ -22,6 +22,14 @@ SET d.`minlevel` = n.`minlevel`, d.`maxlevel` = n.`maxlevel`, d.`exp` = 3, d.`fa
     d.`flags_extra` = n.`flags_extra`, d.`detection_range` = n.`detection_range`, d.`HoverHeight` = n.`HoverHeight`, d.`skinloot` = n.`skinloot`
 WHERE n.`entry` IN (53494, 52409);
 
+-- The core reads auras and stand state from the addon row of the mode's own template, so each one gets the normal template's row.
+DELETE FROM `creature_template_addon` WHERE `entry` IN (53587, 53588, 53589, 53797, 53798, 53799);
+INSERT INTO `creature_template_addon` (`entry`, `path_id`, `mount`, `bytes1`, `bytes2`, `emote`, `auras`)
+SELECT d.`entry`, a.`path_id`, a.`mount`, a.`bytes1`, a.`bytes2`, a.`emote`, a.`auras` FROM `creature_template_addon` a
+JOIN `creature_template` n ON n.`entry` = a.`entry`
+JOIN `creature_template` d ON d.`entry` IN (n.`difficulty_entry_1`, n.`difficulty_entry_2`, n.`difficulty_entry_3`)
+WHERE n.`entry` IN (53494, 52409);
+
 UPDATE `creature_template` SET `InhabitType` = 3, `mechanic_immune_mask` = 617299967, `mindmg` = 548, `maxdmg` = 822, `attackpower` = 205, `dmg_multiplier` = 97 WHERE `entry` IN (53587);
 UPDATE `creature_template` SET `InhabitType` = 3, `mechanic_immune_mask` = 617299967, `mindmg` = 548, `maxdmg` = 822, `attackpower` = 205, `dmg_multiplier` = 125 WHERE `entry` IN (53588, 53589, 53797, 53798, 53799);
 
