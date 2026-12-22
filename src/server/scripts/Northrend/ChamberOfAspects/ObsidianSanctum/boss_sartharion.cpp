@@ -46,13 +46,7 @@ enum Enums
     SPELL_PYROBUFFET                            = 56916,    // currently used for hard enrage after 15 minutes
     SPELL_PYROBUFFET_RANGE                      = 58907,    // possibly used when player get too far away from dummy creatures (2x Creature entry 30494)
 
-    SPELL_TWILIGHT_SHIFT_ENTER                  = 57620,    // enter phase. Player get this when click GO
-    SPELL_TWILIGHT_SHIFT                        = 57874,    // Twilight Shift Aura
     SPELL_TWILIGHT_SHIFT_REMOVAL                = 61187,    // leave phase
-    SPELL_TWILIGHT_SHIFT_REMOVAL_ALL            = 61190,    // leave phase (probably version to make all leave)
-
-    //Mini bosses common spells
-    SPELL_TWILIGHT_RESIDUE                      = 61885,    // makes immune to shadow damage, applied when leave phase
 
     //Miniboses (Vesperon, Shadron, Tenebron)
     SPELL_SHADOW_BREATH_H                       = 59126,    // Inflicts 8788 to 10212 Fire damage to enemies in a cone in front of the caster.
@@ -63,14 +57,12 @@ enum Enums
 
     //Vesperon
     //In portal is a disciple, when disciple killed remove Power_of_vesperon, portal open multiple times
-    NPC_ACOLYTE_OF_VESPERON                     = 31219,    // Acolyte of Vesperon
     SPELL_POWER_OF_VESPERON                     = 61251,    // Vesperon's presence decreases the maximum health of all enemies by 25%.
     SPELL_TWILIGHT_TORMENT_VESP                 = 57948,    // (Shadow only) trigger 57935 then 57988
     SPELL_TWILIGHT_TORMENT_VESP_ACO             = 58853,    // (Fire and Shadow) trigger 58835 then 57988
 
     //Shadron
     //In portal is a disciple, when disciple killed remove Power_of_vesperon, portal open multiple times
-    NPC_ACOLYTE_OF_SHADRON                      = 31218,    // Acolyte of Shadron
     SPELL_POWER_OF_SHADRON                      = 58105,    // Shadron's presence increases Fire damage taken by all enemies by 100%.
     SPELL_GIFT_OF_TWILIGTH_SHA                  = 57835,    // TARGET_SCRIPT shadron
     SPELL_GIFT_OF_TWILIGTH_SAR                  = 58766,    // TARGET_SCRIPT sartharion
@@ -89,8 +81,6 @@ enum Enums
     SPELL_HATCH_EGGS_EFFECT_H                   = 59190,
     SPELL_HATCH_EGGS_EFFECT                     = 58685,
     NPC_TWILIHT_WHELP                           = 31214,
-    NPC_TWILIGHT_EGG                            = 30882,
-    NPC_SARTHARION_TWILIGHT_EGG                 = 31204,
 
     //Whelps
     NPC_TWILIGHT_WHELP                          = 30890,
@@ -725,7 +715,7 @@ struct dummy_dragonAI : public ScriptedAI
 
     uint32 m_uiWaypointId;
     uint32 m_uiMoveNextTimer;
-    int32 m_iPortalRespawnTime;
+    int32 m_iPortalRespawnTime;                             // seconds
     bool m_bCanMoveFree;
     bool m_bCanLoot;
 
@@ -736,7 +726,7 @@ struct dummy_dragonAI : public ScriptedAI
 
         m_uiWaypointId = 0;
         m_uiMoveNextTimer = 500;
-        m_iPortalRespawnTime = 30000;
+        m_iPortalRespawnTime = 30;
         m_bCanMoveFree = false;
         m_bCanLoot = true;
     }
@@ -821,7 +811,8 @@ struct dummy_dragonAI : public ScriptedAI
 
         //using a grid search here seem to be more efficient than caching all four guids
         //in instance script and calculate range to each.
-        GameObject* pPortal = me->FindNearestGameObject(GO_TWILIGHT_PORTAL, 50.0f);
+        //100 yards, because a drake can fight at the far end of Sartharion's island.
+        GameObject* pPortal = me->FindNearestGameObject(GO_TWILIGHT_PORTAL, 100.0f);
 
         switch (me->GetEntry())
         {
@@ -879,12 +870,24 @@ struct dummy_dragonAI : public ScriptedAI
         DoRaidWhisper(iTextId);
 
         //By using SetRespawnTime() we will actually "spawn" the object with our defined time.
-        //Once time is up, portal will disappear again.
-        if (pPortal && !pPortal->isSpawned())
+        //Once time is up, portal will disappear again. A second drake that calls while the portal
+        //is open starts the time again.
+        if (pPortal)
+        {
             pPortal->SetRespawnTime(m_iPortalRespawnTime);
+            pPortal->UpdateObjectVisibility();
+        }
+    }
 
-        //Unclear what are expected to happen if one drake has a portal open already
-        //Refresh respawnTime so time again are set to 30secs?
+    //by guid, because the acolyte is in the twilight phase, where a search from the drake finds nothing
+    void KillAcolyte(uint32 uiData)
+    {
+        if (!instance)
+            return;
+
+        Creature* pAcolyte = instance->instance->GetCreature(instance->GetData64(uiData));
+        if (pAcolyte && pAcolyte->IsAlive())
+            pAcolyte->Kill(pAcolyte);
     }
 
     void JustDied(Unit* /*killer*/) OVERRIDE
@@ -908,16 +911,14 @@ struct dummy_dragonAI : public ScriptedAI
                 uiSpellId = SPELL_POWER_OF_SHADRON;
                 if (instance && instance->GetData(TYPE_SARTHARION_EVENT) != IN_PROGRESS)
                     instance->SetData(TYPE_SHADRON_PREKILLED, 1);
-                if (Creature* pAcolyte = me->FindNearestCreature(NPC_ACOLYTE_OF_SHADRON, 100.0f))
-                    pAcolyte->Kill(pAcolyte);
+                KillAcolyte(DATA_ACOLYTE_OF_SHADRON);
                 break;
             case NPC_VESPERON:
                 iTextId = SAY_VESPERON_DEATH;
                 uiSpellId = SPELL_POWER_OF_VESPERON;
                 if (instance && instance->GetData(TYPE_SARTHARION_EVENT) != IN_PROGRESS)
                     instance->SetData(TYPE_VESPERON_PREKILLED, 1);
-                if (Creature* pAcolyte = me->FindNearestCreature(NPC_ACOLYTE_OF_VESPERON, 100.0f))
-                    pAcolyte->Kill(pAcolyte);
+                KillAcolyte(DATA_ACOLYTE_OF_VESPERON);
                 break;
         }
 
