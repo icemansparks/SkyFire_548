@@ -9,10 +9,12 @@
 #include "BattlePetSpawnMgr.h"
 #include "CellImpl.h"
 #include "Common.h"
+#include "Containers.h"
 #include "Creature.h"
 #include "CreatureAI.h"
 #include "CreatureAISelector.h"
 #include "CreatureGroups.h"
+#include "CreatureSparring.h"
 #include "DatabaseEnv.h"
 #include "DBCStores.h"
 #include "Formulas.h"
@@ -872,6 +874,7 @@ bool Creature::Create(uint32 guidlow, Map* map, uint32 Entry, uint32 vehId, uint
     }
 
     LoadCreaturesAddon();
+    LoadCreaturesSparringHealth(true);
 
     //! Need to be called after LoadCreaturesAddon - MOVEMENTFLAG_HOVER is set there
     if (HasUnitMovementFlag(MOVEMENTFLAG_HOVER))
@@ -1260,6 +1263,38 @@ float Creature::_GetDamageMod(int32 Rank)
     }
 }
 
+void Creature::LoadCreaturesSparringHealth(bool force /*= false*/)
+{
+    std::vector<float> const* templateValues = sObjectMgr->GetCreatureTemplateSparringValues(GetCreatureTemplate()->Entry);
+    if (!templateValues)
+        return;
+
+    // Only re-randomize a value loaded from the template, not one a script set.
+    if (force || std::find(templateValues->begin(), templateValues->end(), _sparringHealthPct) != templateValues->end())
+        _sparringHealthPct = Skyfire::Containers::SelectRandomContainerElement(*templateValues);
+}
+
+bool Creature::IsSparringWith(Unit const* attacker) const
+{
+    if (_sparringHealthPct <= 0.0f || !attacker || attacker == this)
+        return false;
+
+    return attacker->GetTypeId() == TypeID::TYPEID_UNIT && !attacker->IsCharmedOwnedByPlayerOrPlayer() && !IsCharmedOwnedByPlayerOrPlayer();
+}
+
+uint32 Creature::CalculateDamageForSparring(Unit const* attacker, uint32 damage) const
+{
+    if (!IsSparringWith(attacker))
+        return damage;
+
+    return Skyfire::Sparring::CalculateDamage(GetHealth(), GetMaxHealth(), _sparringHealthPct, damage);
+}
+
+bool Creature::ShouldFakeDamageFrom(Unit const* attacker) const
+{
+    return IsSparringWith(attacker) && Skyfire::Sparring::ShouldFakeDamage(GetHealthPct(), _sparringHealthPct);
+}
+
 float Creature::GetSpellDamageMod(int32 Rank) const
 {
     switch (Rank)                                           // define rates for each elite rank
@@ -1620,6 +1655,7 @@ void Creature::setDeathState(DeathState s)
         Unit::setDeathState(DeathState::ALIVE);
         // After ALIVE: AddAura skips units that are not alive, so the addon's auras would be lost on every respawn.
         LoadCreaturesAddon(true);
+        LoadCreaturesSparringHealth();
     }
 }
 

@@ -733,6 +733,17 @@ target_include_directories(pet_transport_support_tests PRIVATE
 
 add_test(NAME pet_transport_support_tests COMMAND pet_transport_support_tests)
 
+add_executable(creature_sparring_tests
+  ${CMAKE_SOURCE_DIR}/src/server/game/Entities/Creature/CreatureSparring.cpp
+  CreatureSparringTests.cpp
+)
+
+target_include_directories(creature_sparring_tests PRIVATE
+  ${CMAKE_SOURCE_DIR}/src/server/game/Entities/Creature
+)
+
+add_test(NAME creature_sparring_tests COMMAND creature_sparring_tests)
+
 add_executable(loot_count_tests
   LootCountTests.cpp
 )

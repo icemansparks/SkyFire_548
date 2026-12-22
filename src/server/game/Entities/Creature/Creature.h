@@ -344,6 +344,7 @@ struct CreatureAddon
 };
 
 typedef UNORDERED_MAP<uint32, CreatureAddon> CreatureAddonContainer;
+typedef UNORDERED_MAP<uint32, std::vector<float> > CreatureTemplateSparringContainer;
 
 // Vendors
 struct VendorItem
@@ -455,6 +456,7 @@ public:
 
     bool Create(uint32 guidlow, Map* map, uint32 Entry, uint32 vehId, uint32 team, float x, float y, float z, float ang, const CreatureData* data = NULL);
     bool LoadCreaturesAddon(bool reload = false, bool evading = false);
+    void LoadCreaturesSparringHealth(bool force = false);
     void SelectLevel(const CreatureTemplate* cinfo);
     void LoadEquipment(int8 id = 1, bool force = false);
 
@@ -535,6 +537,12 @@ public:
     void SetCurrentEquipmentId(uint8 id) { m_equipmentId = id; }
 
     float GetSpellDamageMod(int32 Rank) const;
+
+    // NPC sparring: other NPCs cannot damage this creature below this health percent (creature_template_sparring)
+    void OverrideSparringHealthPct(float healthPct) { _sparringHealthPct = healthPct; }
+    float GetSparringHealthPct() const { return _sparringHealthPct; }
+    uint32 CalculateDamageForSparring(Unit const* attacker, uint32 damage) const;
+    bool ShouldFakeDamageFrom(Unit const* attacker) const;
 
     VendorItemData const* GetVendorItems() const;
     uint32 GetVendorItemCurrentCount(VendorItem const* vItem);
@@ -760,6 +768,9 @@ private:
     uint32 m_inhabitType;
     bool TriggerJustRespawned;
     mutable int8 m_hasRangedAttack = -1;
+    float _sparringHealthPct = 0.0f;
+
+    bool IsSparringWith(Unit const* attacker) const;
 
     Spell const* _focusSpell;   ///> Locks the target during spell cast for proper facing
 };
