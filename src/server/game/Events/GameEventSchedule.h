@@ -44,6 +44,9 @@ namespace GameEventSchedule
     bool GetAnnualDateWindow(time_t currentTime, time_t firstStart, uint32 durationMinutes, EventWindow& window);
     bool IsAnnualDateActive(time_t currentTime, time_t firstStart, uint32 durationMinutes);
     uint32 GetSecondsUntilAnnualDateTransition(time_t currentTime, time_t firstStart, uint32 durationMinutes);
+
+    // The latest start at or before currentTime of an event that repeats every occurenceMinutes after firstStart.
+    time_t GetIntervalStart(time_t currentTime, time_t firstStart, uint32 occurenceMinutes);
 }
 
 #endif

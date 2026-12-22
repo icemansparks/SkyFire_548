@@ -95,6 +95,8 @@ public:
     ActiveEvents const& GetActiveEventList() const { return m_ActiveEvents; }
     GameEventDataMap const& GetEventMap() const { return mGameEvent; }
     bool CheckOneGameEvent(uint16 entry) const;
+    // When the event's running season began. Unlike the time the event was applied, a restart does not move it.
+    time_t GetSeasonStart(uint16 entry, time_t currentTime) const;
     uint32 NextCheck(uint16 entry) const;
     void LoadFromDB();
     uint32 Update();

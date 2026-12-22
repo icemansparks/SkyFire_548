@@ -228,6 +228,14 @@ uint32 GameEventSchedule::GetSecondsUntilMonthlyFirstWeekdayTransition(time_t cu
     return GetSecondsUntil(currentTime, nextStart);
 }
 
+time_t GameEventSchedule::GetIntervalStart(time_t currentTime, time_t firstStart, uint32 occurenceMinutes)
+{
+    if (!occurenceMinutes || currentTime < firstStart)
+        return firstStart;
+
+    return currentTime - (currentTime - firstStart) % (time_t(occurenceMinutes) * 60);
+}
+
 bool GameEventSchedule::GetWeeklyDateWindow(time_t currentTime, time_t firstStart, uint32 durationMinutes, EventWindow& window)
 {
     if (!durationMinutes || durationMinutes >= 7 * 24 * 60)

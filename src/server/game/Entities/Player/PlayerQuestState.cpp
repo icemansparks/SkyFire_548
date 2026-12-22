@@ -298,7 +298,7 @@ bool Player::CanCompleteQuest(uint32 questId)
         if (!qInfo)
             return false;
 
-        if (!qInfo->IsRepeatable() && m_RewardedQuests.find(questId) != m_RewardedQuests.end())
+        if (IsQuestLockedByReward(questId))
             return false;                                   // not allow re-complete quest
 
         // Method==0 quests complete on accept (no objectives). Do NOT treat
@@ -412,7 +412,7 @@ bool Player::CanRewardQuest(Quest const* quest, bool msg)
         return false;
 
     // rewarded and not repeatable quest (only cheating case, then ignore without message)
-    if (GetQuestRewardStatus(quest->GetQuestId()))
+    if (IsQuestLockedByReward(quest->GetQuestId()))
         return false;
 
     for (QuestObjectiveSet::const_iterator citr = quest->m_questObjectives.begin(); citr != quest->m_questObjectives.end(); ++citr)
@@ -795,9 +795,8 @@ void Player::RewardQuest(Quest const* quest, uint32 reward, Object* questGiver, 
     if (log_slot < MAX_QUEST_LOG_SIZE)
         SetQuestSlot(log_slot, 0);
 
-    bool rewarded = (m_RewardedQuests.find(quest_id) != m_RewardedQuests.end());
-
-    // Not give XP in case already completed once repeatable quest
+    // Not give XP in case already completed once repeatable quest; a seasonal quest's new season is a first completion
+    bool rewarded = IsQuestRewarded(quest_id) && !quest->IsSeasonal();
     uint32 XP = rewarded ? 0 : uint32(quest->XPValue(this) * sWorld->getRate(Rates::RATE_XP_QUEST));
 
     // handle SPELL_AURA_MOD_XP_QUEST_PCT auras
@@ -865,6 +864,7 @@ void Player::RewardQuest(Quest const* quest, uint32 reward, Object* questGiver, 
     SQLTransaction trans = CharacterDatabase.BeginTransaction();
     _SaveQuestStatus(trans);
     _SaveDailyQuestStatus(trans);
+    _SaveSeasonalQuestStatus(trans);
     CharacterDatabase.CommitTransaction(trans);
 
     if (announce)
@@ -1012,6 +1012,15 @@ bool Player::SatisfyQuestPreviousQuest(Quest const* qInfo, bool msg)
     if (qInfo->prevQuests.empty())
         return true;
 
+    // Within a seasonal chain only this season's rewards count, or a new season would offer every step at once.
+    auto isPreviousDone = [this, qInfo](uint32 questId)
+    {
+        Quest const* previous = sObjectMgr->GetQuestTemplate(questId);
+        if (qInfo->IsSeasonal() && previous && previous->IsSeasonal())
+            return IsQuestLockedByReward(questId);
+        return IsQuestRewarded(questId);
+    };
+
     for (Quest::PrevQuests::const_iterator iter = qInfo->prevQuests.begin(); iter != qInfo->prevQuests.end(); ++iter)
     {
         uint32 prevId = abs(*iter);
@@ -1021,7 +1030,7 @@ bool Player::SatisfyQuestPreviousQuest(Quest const* qInfo, bool msg)
         if (qPrevInfo)
         {
             // If any of the positive previous quests completed, return true
-            if (*iter > 0 && m_RewardedQuests.find(prevId) != m_RewardedQuests.end())
+            if (*iter > 0 && isPreviousDone(prevId))
             {
                 // skip one-from-all exclusive group
                 if (qPrevInfo->GetExclusiveGroup() >= 0)
@@ -1040,7 +1049,7 @@ bool Player::SatisfyQuestPreviousQuest(Quest const* qInfo, bool msg)
                         continue;
 
                     // alternative quest from group also must be completed and rewarded (reported)
-                    if (m_RewardedQuests.find(exclude_Id) == m_RewardedQuests.end())
+                    if (!isPreviousDone(exclude_Id))
                     {
                         if (msg)
                         {
@@ -1259,7 +1268,8 @@ bool Player::SatisfyQuestExclusiveGroup(Quest const* qInfo, bool msg)
         }
 
         // alternative quest already started or completed - but don't check rewarded states if both are repeatable
-        if (GetQuestStatus(exclude_Id) != QUEST_STATUS_NONE || (!(qInfo->IsRepeatable() && Nquest->IsRepeatable()) && (m_RewardedQuests.find(exclude_Id) != m_RewardedQuests.end())))
+        // a seasonal quest rewarded in an earlier season does not count, GetQuestStatus covers the running one
+        if (GetQuestStatus(exclude_Id) != QUEST_STATUS_NONE || (!Nquest->IsSeasonal() && !(qInfo->IsRepeatable() && Nquest->IsRepeatable()) && (m_RewardedQuests.find(exclude_Id) != m_RewardedQuests.end())))
         {
             if (msg)
             {
@@ -1346,17 +1356,15 @@ bool Player::SatisfyQuestWeek(Quest const* qInfo, bool /*msg*/)
     return m_weeklyquests.find(qInfo->GetQuestId()) == m_weeklyquests.end();
 }
 
-bool Player::SatisfyQuestSeasonal(Quest const* qInfo, bool /*msg*/)
+bool Player::SatisfyQuestSeasonal(Quest const* qInfo, bool /*msg*/) const
 {
-    if (!qInfo->IsSeasonal() || m_seasonalquests.empty())
+    if (!qInfo->IsSeasonal())
         return true;
 
-    uint16 eventId = sGameEventMgr->GetEventIdForQuest(qInfo);
-    if (m_seasonalquests.find(eventId) == m_seasonalquests.end() || m_seasonalquests[eventId].empty())
-        return true;
+    SeasonalQuestMapByEvent::const_iterator eventItr = m_seasonalquests.find(sGameEventMgr->GetEventIdForQuest(qInfo));
 
     // if not found in cooldown list
-    return m_seasonalquests[eventId].find(qInfo->GetQuestId()) == m_seasonalquests[eventId].end();
+    return eventItr == m_seasonalquests.end() || eventItr->second.find(qInfo->GetQuestId()) == eventItr->second.end();
 }
 
 bool Player::SatisfyQuestMonth(Quest const* qInfo, bool /*msg*/)
@@ -1447,6 +1455,19 @@ bool Player::GetQuestRewardStatus(uint32 quest_id) const
     return false;
 }
 
+bool Player::IsQuestLockedByReward(uint32 quest_id) const
+{
+    Quest const* qInfo = sObjectMgr->GetQuestTemplate(quest_id);
+    if (!qInfo || qInfo->IsRepeatable() || !IsQuestRewarded(quest_id))
+        return false;
+
+    // A seasonal quest is locked for the season it was rewarded in. Without a linked event no season ever starts.
+    if (qInfo->IsSeasonal() && sGameEventMgr->GetEventIdForQuest(qInfo))
+        return !SatisfyQuestSeasonal(qInfo, false);
+
+    return true;
+}
+
 QuestStatus Player::GetQuestStatus(uint32 quest_id) const
 {
     if (quest_id)
@@ -1455,9 +1476,8 @@ QuestStatus Player::GetQuestStatus(uint32 quest_id) const
         if (itr != m_QuestStatus.end())
             return itr->second.Status;
 
-        if (Quest const* qInfo = sObjectMgr->GetQuestTemplate(quest_id))
-            if (!qInfo->IsRepeatable() && m_RewardedQuests.find(quest_id) != m_RewardedQuests.end())
-                return QUEST_STATUS_REWARDED;
+        if (IsQuestLockedByReward(quest_id))
+            return QUEST_STATUS_REWARDED;
     }
     return QUEST_STATUS_NONE;
 }

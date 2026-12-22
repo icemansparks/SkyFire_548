@@ -128,7 +128,7 @@ bool Condition::Meets(ConditionSourceInfo& sourceInfo)
             if (Player* player = object->ToPlayer())
             {
                 QuestStatus status = player->GetQuestStatus(ConditionValue1);
-                condMeets = (status == QUEST_STATUS_COMPLETE && !player->GetQuestRewardStatus(ConditionValue1));
+                condMeets = (status == QUEST_STATUS_COMPLETE && !player->IsQuestLockedByReward(ConditionValue1));
             }
             break;
         }
