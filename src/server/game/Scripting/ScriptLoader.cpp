@@ -639,6 +639,9 @@ void AddSC_boss_hoptallus();
 void AddSC_boss_ook_ook();
 void AddSC_instance_stormstout_brewery();
 void AddSC_stormstout_brewery();
+// Siege of Niuzao Temple
+void AddSC_siege_of_niuzao_temple();
+void AddSC_instance_siege_of_niuzao_temple();
 // Valley of the four Winds
 void AddSC_valley_of_the_four_winds();
 
@@ -1364,6 +1367,9 @@ void AddPandariaScripts()
     AddSC_boss_ook_ook();
     AddSC_instance_stormstout_brewery();
     AddSC_stormstout_brewery();
+    // Siege of Niuzao Temple
+    AddSC_siege_of_niuzao_temple();
+    AddSC_instance_siege_of_niuzao_temple();
     // Valley of the four Winds
     AddSC_valley_of_the_four_winds();
 #endif
