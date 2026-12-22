@@ -62,7 +62,7 @@ namespace Skyfire::KillReward
     void Reward(Player* killer, Creature* victim);
 
     // Called when a chest's loot is filled on first opening: a boss whose loot sits in that chest
-    // gives the bonus roll prompt to the opener's group members in reward range.
+    // gives the bonus roll prompt to the opener's group members in reward range, unless its defeat gave it.
     void RewardChestOpen(Player* opener, GameObject* chest);
 }
 

@@ -353,7 +353,11 @@ void Skyfire::KillReward::RewardChestOpen(Player* opener, GameObject* chest)
     if (!bonusLoot)
         return;
 
+    // where the boss pays personal loot, its defeat gave the prompt already
     uint8 difficulty = uint8(chest->GetMap()->GetDifficulty());
+    if (GetPersonalLoot(bonusLoot->Entry) && DifficultyUsesPersonalLoot(difficulty, chest->GetMap()->Instanceable()))
+        return;
+
     for (Player* player : GetRewardedPlayers(opener, chest, false))
         Skyfire::BonusLoot::GrantPrompt(player, *bonusLoot, difficulty, chest);
 }
