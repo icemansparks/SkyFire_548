@@ -39,8 +39,13 @@ enum Creatures
     NPC_VOJAK               = 61634,
 
     // Commander Vo'jak event
+    NPC_INVISIBLE_STALKER   = 57478,
     NPC_SIKTHIK_DEMOLISHER  = 61670,
     NPC_SIKTHIK_WARRIOR     = 61701,
+    NPC_LI_CHU              = 61812,
+    NPC_MANTID_TAR_KEG      = 61817,
+    NPC_BARREL_TARGET       = 62684,
+    NPC_LO_CHU              = 62794,
     NPC_SIKTHIK_SWARMER     = 63106,
     NPC_BREACHING_CHARGE    = 65168
 };

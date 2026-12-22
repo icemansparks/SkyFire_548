@@ -16,7 +16,7 @@
 */
 
 // Ported from the Pandaria 5.4.8 Project (alexkulya) and adapted to SkyFire's script API.
-// Yang Ironclaw (the event controller), the siege waves and Commander Vo'jak.
+// Yang Ironclaw (the event controller), the siege waves and Commander Vo'jak. The helpers are in vojak_support.cpp.
 // Left out: the 5.4.7 Challenge Gong (the core has no challenge mode).
 
 #include "ScriptMgr.h"
@@ -28,6 +28,7 @@
 #include "Player.h"
 #include "siege_of_niuzao_temple.h"
 #include "boss_commander_vojak_positions.h"
+#include "vojak_support.h"
 
 enum VojakEventData
 {
@@ -60,12 +61,9 @@ enum Yells
     SAY_AGGRO_3,
     SAY_AGGRO_4,
     SAY_AGGRO_5,
-    EMOTE_WAVE_ONE,
-    SAY_WAVE_ONE,
-    EMOTE_WAVE_TWO,
-    SAY_WAVE_TWO,
-    EMOTE_WAVE_THREE,
-    SAY_WAVE_THREE,
+    SAY_WAVE_ONE                = 10, // 9, 11 and 13 repeat lines of the intro
+    SAY_WAVE_TWO                = 12,
+    SAY_WAVE_THREE              = 14,
     EMOTE_WAVE_FOUR,
     EMOTE_BOMBARD,
     SAY_AMBERWING,
@@ -82,8 +80,7 @@ enum Yells
     SAY_VOJAK_WAVE_FOUR
 };
 
-// Runs a creature along a fixed path at the given speed (alexkulya's MoveSplinePath).
-static void MoveAlongPath(Creature* creature, Position const* path, uint8 length, float speed)
+void MoveAlongPath(Creature* creature, Position const* path, uint8 length, float speed)
 {
     Movement::MoveSplineInit init(creature);
     // Launch() replaces the first point with the creature's position, so the first path point needs a placeholder.
@@ -262,7 +259,9 @@ class npc_yang_ironclaw : public CreatureScript
                 me->SetFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_GOSSIP);
                 summons.DespawnAll();
                 events.Reset();
+                talks.Reset();
                 bombCnt = 0;
+                ResetVojakHelpers(me);
 
                 // Summon waves
                 me->GetMap()->LoadGrid(1509.67f, 5424.98f);
@@ -325,9 +324,10 @@ class npc_yang_ironclaw : public CreatureScript
                     instance->SetBossState(BOSS_VOJAK, DONE);
                     summons.DespawnAll();
                     events.Reset();
+                    FinishVojakHelpers(me);
 
-                    DelayedTalk(me, SAY_OUTRO_1, 2000);
-                    DelayedTalk(me, SAY_OUTRO_2, 5000);
+                    talks.ScheduleEvent(SAY_OUTRO_1, 2000);
+                    talks.ScheduleEvent(SAY_OUTRO_2, 5000);
                     events.ScheduleEvent(EVENT_OUTRO_MOVE, 6000);
                 }
             }
@@ -339,8 +339,8 @@ class npc_yang_ironclaw : public CreatureScript
                     if (pointId == POINT_INTRO)
                     {
                         Talk(SAY_AGGRO_3);
-                        DelayedTalk(me, SAY_AGGRO_4, 3000);
-                        DelayedTalk(me, SAY_AGGRO_5, 7000);
+                        talks.ScheduleEvent(SAY_AGGRO_4, 3000);
+                        talks.ScheduleEvent(SAY_AGGRO_5, 7000);
                     }
                     else if (pointId == POINT_BOMB)
                     {
@@ -367,8 +367,9 @@ class npc_yang_ironclaw : public CreatureScript
                 events.ScheduleEvent(EVENT_PLAYER_CHECK, 5000);
 
                 Talk(SAY_AGGRO_1);
-                DelayedTalk(me, SAY_AGGRO_2, 3000);
+                talks.ScheduleEvent(SAY_AGGRO_2, 3000);
                 events.ScheduleEvent(EVENT_INTRO_MOVE, 5000);
+                StartVojakHelpers(me);
 
                 me->SetReactState(REACT_PASSIVE);
                 me->setFaction(35);
@@ -376,6 +377,10 @@ class npc_yang_ironclaw : public CreatureScript
 
             void UpdateAI(uint32 diff) OVERRIDE
             {
+                talks.Update(diff);
+                if (uint32 textId = talks.ExecuteEvent())
+                    Talk(textId);
+
                 events.Update(diff);
                 if (uint32 eventId = events.ExecuteEvent())
                 {
@@ -383,27 +388,24 @@ class npc_yang_ironclaw : public CreatureScript
                     {
                         case EVENT_CALL_FIRST_WAVE: // Swarmers
                         {
-                            Talk(EMOTE_WAVE_ONE);
                             DelayedTalk(GetVojak(), SAY_VOJAK_WAVE_ONE, 500);
-                            DelayedTalk(me, SAY_WAVE_ONE, 6000);
+                            talks.ScheduleEvent(SAY_WAVE_ONE, 6000);
                             EntryCheckPredicate pred(NPC_SIKTHIK_SWARMER);
                             summons.DoAction((ACTION_ENGAGE_COMBAT << WAVE_ONE), pred);
                             break;
                         }
                         case EVENT_CALL_SECOND_WAVE: // Demolishers
                         {
-                            Talk(EMOTE_WAVE_TWO);
                             DelayedTalk(GetVojak(), SAY_VOJAK_WAVE_TWO, 500);
-                            DelayedTalk(me, SAY_WAVE_TWO, 5000);
+                            talks.ScheduleEvent(SAY_WAVE_TWO, 5000);
                             EntryCheckPredicate pred(NPC_SIKTHIK_DEMOLISHER);
                             summons.DoAction((ACTION_ENGAGE_COMBAT << WAVE_TWO), pred);
                             break;
                         }
                         case EVENT_CALL_THIRD_WAVE: // Swarmers + Warrior
                         {
-                            Talk(EMOTE_WAVE_THREE);
                             DelayedTalk(GetVojak(), SAY_VOJAK_WAVE_THREE, 500);
-                            DelayedTalk(me, SAY_WAVE_THREE, 5000);
+                            talks.ScheduleEvent(SAY_WAVE_THREE, 5000);
                             EntryCheckPredicate pred(NPC_SIKTHIK_WARRIOR);
                             EntryCheckPredicate pred2(NPC_SIKTHIK_SWARMER);
                             summons.DoAction((ACTION_ENGAGE_COMBAT << WAVE_THREE), pred);
@@ -451,14 +453,15 @@ class npc_yang_ironclaw : public CreatureScript
                             ResetEncounter();
                             break;
                         case EVENT_OUTRO_MOVE:
+                            SendVojakHelpersToGate(me);
                             MoveAlongPath(me, yangIronclawPath, yangIronclawPathLength, 5.0f);
-                            DelayedTalk(me, SAY_GATE_1, me->GetSplineDuration());
+                            talks.ScheduleEvent(SAY_GATE_1, me->GetSplineDuration());
                             events.ScheduleEvent(EVENT_PLACE_BOMBS, me->GetSplineDuration() + 5000);
                             break;
                         case EVENT_DETONATE_SPEECH:
                             Talk(SAY_GATE_2);
                             me->GetMotionMaster()->MovePoint(0, 1615.413f, 5407.448f, 138.68094f);
-                            DelayedTalk(me, SAY_GATE_3, 5000);
+                            talks.ScheduleEvent(SAY_GATE_3, 5000);
                             events.ScheduleEvent(EVENT_DETONATE_BOMBS, 7500);
                             break;
                         case EVENT_PLACE_BOMBS:
@@ -468,7 +471,7 @@ class npc_yang_ironclaw : public CreatureScript
                             instance->SetData(DATA_VOJAK_DOOR, 0);
                             DoCast(me, SPELL_BREACH_DOOR_TARGET, true);
                             me->GetMotionMaster()->MovePoint(0, 1615.413f, 5407.448f, 138.68094f);
-                            DelayedTalk(me, SAY_GATE_4, 4000);
+                            talks.ScheduleEvent(SAY_GATE_4, 4000);
                             break;
                         default:
                             break;
@@ -479,6 +482,7 @@ class npc_yang_ironclaw : public CreatureScript
         private:
             uint8 bombCnt;
             EventMap events;
+            EventMap talks; // Yang's own delayed lines, by text id
             SummonList summons;
             InstanceScript* instance;
             uint64 vojakGUID;
