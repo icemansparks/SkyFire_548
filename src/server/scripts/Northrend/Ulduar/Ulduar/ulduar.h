@@ -302,6 +302,19 @@ enum UlduarData
     DATA_UNIVERSE_GLOBE,
     DATA_ALGALON_TRAPDOOR,
     DATA_BRANN_BRONZEBEARD_ALG,
+
+    // Boss chests
+    DATA_CHEST_OPENED,
+};
+
+// Saved as a bit mask in the instance data
+enum UlduarChests
+{
+    CHEST_KOLOGARN              = 0x01,
+    CHEST_HODIR                 = 0x02,
+    CHEST_HODIR_RARE            = 0x04,
+    CHEST_THORIM                = 0x08,
+    CHEST_ALGALON               = 0x10,
 };
 
 enum UlduarWorldStates

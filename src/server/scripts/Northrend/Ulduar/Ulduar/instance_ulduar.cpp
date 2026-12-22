@@ -90,6 +90,7 @@ class instance_ulduar : public InstanceMapScript
             uint32 TeamInInstance;
             uint32 HodirRareCacheData;
             uint32 ColossusData;
+            uint32 UnlootedChests;
             uint8 elderCount;
             uint8 illusion;
             uint8 keepersCount;
@@ -137,6 +138,7 @@ class instance_ulduar : public InstanceMapScript
                 TeamInInstance                   = 0;
                 HodirRareCacheData               = 0;
                 ColossusData                     = 0;
+                UnlootedChests                   = 0;
                 elderCount                       = 0;
                 illusion                         = 0;
                 keepersCount                     = 0;
@@ -437,6 +439,7 @@ class instance_ulduar : public InstanceMapScript
                     case GO_KOLOGARN_CHEST_HERO:
                     case GO_KOLOGARN_CHEST:
                         KologarnChestGUID = gameObject->GetGUID();
+                        RestoreChest(gameObject);
                         break;
                     case GO_KOLOGARN_BRIDGE:
                         KologarnBridgeGUID = gameObject->GetGUID();
@@ -446,14 +449,17 @@ class instance_ulduar : public InstanceMapScript
                     case GO_THORIM_CHEST_HERO:
                     case GO_THORIM_CHEST:
                         ThorimChestGUID = gameObject->GetGUID();
+                        RestoreChest(gameObject);
                         break;
                     case GO_HODIR_RARE_CACHE_OF_WINTER_HERO:
                     case GO_HODIR_RARE_CACHE_OF_WINTER:
                         HodirRareCacheGUID = gameObject->GetGUID();
+                        RestoreChest(gameObject);
                         break;
                     case GO_HODIR_CHEST_HERO:
                     case GO_HODIR_CHEST:
                         HodirChestGUID = gameObject->GetGUID();
+                        RestoreChest(gameObject);
                         break;
                     case GO_LEVIATHAN_GATE:
                         LeviathanGateGUID = gameObject->GetGUID();
@@ -534,6 +540,7 @@ class instance_ulduar : public InstanceMapScript
                     case GO_GIFT_OF_THE_OBSERVER_10:
                     case GO_GIFT_OF_THE_OBSERVER_25:
                         GiftOfTheObserverGUID = gameObject->GetGUID();
+                        RestoreChest(gameObject);
                         break;
                     default:
                         break;
@@ -563,6 +570,49 @@ class instance_ulduar : public InstanceMapScript
                     default:
                         break;
                 }
+            }
+
+            static uint32 GetChestFlag(uint32 entry)
+            {
+                switch (entry)
+                {
+                    case GO_KOLOGARN_CHEST:
+                    case GO_KOLOGARN_CHEST_HERO:
+                        return CHEST_KOLOGARN;
+                    case GO_HODIR_CHEST:
+                    case GO_HODIR_CHEST_HERO:
+                        return CHEST_HODIR;
+                    case GO_HODIR_RARE_CACHE_OF_WINTER:
+                    case GO_HODIR_RARE_CACHE_OF_WINTER_HERO:
+                        return CHEST_HODIR_RARE;
+                    case GO_THORIM_CHEST:
+                    case GO_THORIM_CHEST_HERO:
+                        return CHEST_THORIM;
+                    case GO_GIFT_OF_THE_OBSERVER_10:
+                    case GO_GIFT_OF_THE_OBSERVER_25:
+                        return CHEST_ALGALON;
+                    default:
+                        return 0;
+                }
+            }
+
+            // The chests are hidden by default, and the core saves no state for such a spawn:
+            // a reloaded instance shows them again only from the saved mask.
+            void RestoreChest(GameObject* chest)
+            {
+                if (!(UnlootedChests & GetChestFlag(chest->GetEntry())))
+                    return;
+
+                chest->SetRespawnTime(chest->GetRespawnDelay());
+                chest->RemoveFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_NOT_SELECTABLE);
+            }
+
+            void ShowChest(uint32 flag, uint64 guid)
+            {
+                UnlootedChests |= flag;
+                if (GameObject* chest = instance->GetGameObject(guid))
+                    RestoreChest(chest);
+                SaveToDB();
             }
 
             void OnUnitDeath(Unit* unit) OVERRIDE
@@ -653,41 +703,23 @@ class instance_ulduar : public InstanceMapScript
                     case BOSS_KOLOGARN:
                         if (state == DONE)
                         {
-                            if (GameObject* gameObject = instance->GetGameObject(KologarnChestGUID))
-                            {
-                                gameObject->SetRespawnTime(gameObject->GetRespawnDelay());
-                                gameObject->RemoveFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_NOT_SELECTABLE);
-                            }
+                            ShowChest(CHEST_KOLOGARN, KologarnChestGUID);
                             HandleGameObject(KologarnBridgeGUID, false);
                         }
                         break;
                     case BOSS_HODIR:
                         if (state == DONE)
                         {
-                            if (GameObject* HodirRareCache = instance->GetGameObject(HodirRareCacheGUID))
-                                if (GetData(DATA_HODIR_RARE_CACHE))
-                                {
-                                    HodirRareCache->SetRespawnTime(HodirRareCache->GetRespawnDelay());
-                                    HodirRareCache->RemoveFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_NOT_SELECTABLE);
-                                }
-                            if (GameObject* HodirChest = instance->GetGameObject(HodirChestGUID))
-                            {
-                                HodirChest->SetRespawnTime(HodirChest->GetRespawnDelay());
-                                HodirChest->RemoveFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_NOT_SELECTABLE);
-                            }
-
+                            if (GetData(DATA_HODIR_RARE_CACHE))
+                                ShowChest(CHEST_HODIR_RARE, HodirRareCacheGUID);
+                            ShowChest(CHEST_HODIR, HodirChestGUID);
                             instance->SummonCreature(NPC_HODIR_OBSERVATION_RING, ObservationRingKeepersPos[1]);
                         }
                         break;
                     case BOSS_THORIM:
                         if (state == DONE)
                         {
-                            if (GameObject* gameObject = instance->GetGameObject(ThorimChestGUID))
-                            {
-                                gameObject->SetRespawnTime(gameObject->GetRespawnDelay());
-                                gameObject->RemoveFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_NOT_SELECTABLE);
-                            }
-
+                            ShowChest(CHEST_THORIM, ThorimChestGUID);
                             instance->SummonCreature(NPC_THORIM_OBSERVATION_RING, ObservationRingKeepersPos[2]);
                         }
                         break;
@@ -698,8 +730,7 @@ class instance_ulduar : public InstanceMapScript
                             _events.CancelEvent(EVENT_DESPAWN_ALGALON);
                             DoUpdateWorldState(WORLD_STATE_ALGALON_TIMER_ENABLED, 0);
                             _algalonTimer = 61;
-                            if (GameObject* gameObject = instance->GetGameObject(GiftOfTheObserverGUID))
-                                gameObject->SetRespawnTime(gameObject->GetRespawnDelay());
+                            ShowChest(CHEST_ALGALON, GiftOfTheObserverGUID);
                             // get item level (recheck weapons)
                             Map::PlayerList const& players = instance->GetPlayers();
                             for (Map::PlayerList::const_iterator itr = players.begin(); itr != players.end(); ++itr)
@@ -764,6 +795,15 @@ class instance_ulduar : public InstanceMapScript
                             if (Creature* Hodir = instance->GetCreature(HodirGUID))
                                 if (GameObject* gameObject = instance->GetGameObject(HodirRareCacheGUID))
                                     Hodir->RemoveGameObject(gameObject, false);
+                        }
+                        break;
+                    case DATA_CHEST_OPENED:
+                        // Counts from the first opening, not the last item: the rolled loot lives only in
+                        // memory, so a chest shown again after a reload would roll a new set.
+                        if (uint32 flag = UnlootedChests & GetChestFlag(data))
+                        {
+                            UnlootedChests &= ~flag;
+                            SaveToDB();
                         }
                         break;
                     case DATA_UNBROKEN:
@@ -974,6 +1014,8 @@ class instance_ulduar : public InstanceMapScript
                 for (uint8 i = 0; i < 4; ++i)
                     saveStream << ' ' << (KeeperGUIDs[i] ? 1 : 0);
 
+                saveStream << ' ' << UnlootedChests;
+
                 OUT_SAVE_INST_DATA_COMPLETE;
                 return saveStream.str();
             }
@@ -1009,7 +1051,8 @@ class instance_ulduar : public InstanceMapScript
                     loadStream >> tempState;
                     if (tempState == IN_PROGRESS || tempState > SPECIAL)
                         tempState = NOT_STARTED;
-                    SetData(DATA_COLOSSUS, tempState);
+                    // Not SetData: it saves, and would overwrite the fields not read yet
+                    ColossusData = tempState;
 
                     loadStream >> _algalonTimer;
                     loadStream >> tempState;
@@ -1030,6 +1073,11 @@ class instance_ulduar : public InstanceMapScript
                         loadStream >> tempState;
                          _summonYSKeeper[i] = tempState != 0;
                     }
+
+                    // Absent in data saved before the chests were tracked: they stay hidden
+                    uint32 unlootedChests = 0;
+                    if (loadStream >> unlootedChests)
+                        UnlootedChests = unlootedChests;
 
                     if (GetBossState(BOSS_FREYA) == DONE && !_summonYSKeeper[0])
                         _summonObservationRingKeeper[0] = true;
@@ -1089,7 +1137,23 @@ class instance_ulduar : public InstanceMapScript
         }
 };
 
+class go_ulduar_boss_chest : public GameObjectScript
+{
+    public:
+        go_ulduar_boss_chest() : GameObjectScript("go_ulduar_boss_chest") { }
+
+        void OnLootStateChanged(GameObject* go, uint32 state, Unit* /*unit*/) OVERRIDE
+        {
+            if (state != uint32(LootState::GO_ACTIVATED))
+                return;
+
+            if (InstanceScript* instance = go->GetInstanceScript())
+                instance->SetData(DATA_CHEST_OPENED, go->GetEntry());
+        }
+};
+
 void AddSC_instance_ulduar()
 {
     new instance_ulduar();
+    new go_ulduar_boss_chest();
 }
