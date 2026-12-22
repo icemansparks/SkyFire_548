@@ -5,9 +5,9 @@
 -- The Inner Chamber Door (205830) is closed in both sources: only an instance script opens it.
 -- Spawns the 5.4.8 scripts bring (spawnMask 0) are left out.
 -- spawnMask bits are 1 << DifficultyID: 8 and 16 are 10 and 25-man, 32 and 64 their heroic modes, 128 is Raid Finder.
--- modelid only where the template has several models. A creature_addon row only for a patrol, or where it differs from the
--- template addon. Most paths of the source are one recorded move, an open line with a doubled end point, and no patrol: those
--- spawns stand.
+-- modelid only where the template has several models. A creature_addon row only where it differs from the template
+-- addon. The paths of the source are one recorded move each, an open line with a doubled end point, and no patrol: those spawns
+-- stand.
 -- Creature guids 14193000-14193078, gameobject guids 9069000-9069046.
 
 SET @CGUID := 14193000;
@@ -144,6 +144,12 @@ INSERT INTO `gameobject` (`guid`, `id`, `map`, `spawnMask`, `position_x`, `posit
 (@OGUID+44, 207342, 669, 120, -362.3, -224.689, 200.379, 0, 0, 0, 0, 1, 7200, 255, 1), -- Doodad_InstancePortal_Green_25Man_Heroic01
 (@OGUID+45, 207834, 669, 120, -107.213, -224.62, -6.86794, 3.14159, 0, 0, -1, 0, 7200, 255, 1), -- Doodad_BlackWingV2_Elevator_Onyxia01
 (@OGUID+46, 208291, 669, 120, 76.9461, -224.399, 94.0336, 3.14159, 0, 0, -1, 0, 7200, 255, 0); -- Athenaeum Door
+
+-- The core spawns a transport object (type 11) only with a row here for its map.
+DELETE FROM `transport_legacy` WHERE `entry` IN (203716,207834) AND `map` = 669;
+INSERT INTO `transport_legacy` (`entry`, `transport_entry`, `map`, `spawnMask`, `flags`, `comment`) VALUES
+(203716, 203716, 669, 120, 0, 'Blackwing Descent Elevator'),
+(207834, 207834, 669, 120, 0, 'Doodad_BlackWingV2_Elevator_Onyxia01');
 
 DELETE FROM `creature_addon` WHERE `guid` BETWEEN @CGUID+0 AND @CGUID+78;
 INSERT INTO `creature_addon` (`guid`, `path_id`, `mount`, `bytes1`, `bytes2`, `emote`, `auras`) VALUES
