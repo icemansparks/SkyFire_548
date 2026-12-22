@@ -3522,7 +3522,7 @@ void SmartScript::FillScript(SmartAIEventList e, WorldObject* obj, AreaTriggerEn
         {
             if (obj && obj->GetMap()->IsInstance())
             {
-                if ((1 << (obj->GetMap()->GetSpawnMode() + 1)) & (*i).event.event_flags)
+                if ((1 << obj->GetMap()->GetSpawnMode()) & (*i).event.event_flags)
                 {
                     mEvents.push_back((*i));
                 }
