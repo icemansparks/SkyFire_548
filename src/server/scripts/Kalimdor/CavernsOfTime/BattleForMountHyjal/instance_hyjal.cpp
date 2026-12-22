@@ -169,14 +169,13 @@ public:
                                     if (PlayerList.isEmpty())
                                          return;
 
+                                    // one yell reaches every player in yell range
+                                    unit->MonsterYell(YELL_EFFORTS, Language::LANG_UNIVERSAL, NULL);
+
                                     for (Map::PlayerList::const_iterator i = PlayerList.begin(); i != PlayerList.end(); ++i)
                                     {
                                          if (i->GetSource())
                                          {
-                                            WorldPacket packet(SMSG_MESSAGECHAT, 200);
-                                            unit->MonsterYell(YELL_EFFORTS, Language::LANG_UNIVERSAL, i->GetSource());
-                                            i->GetSource()->GetSession()->SendPacket(&packet);
-
                                             ObjectGuid guid = unit->GetGUID();
 
                                             WorldPacket data2(SMSG_PLAY_SOUND, 4 + 9);
