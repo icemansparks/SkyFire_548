@@ -93,3 +93,30 @@ INSERT INTO `gameobject` (`guid`, `id`, `map`, `spawnMask`, `position_x`, `posit
 
 -- Thorim's death shows his cache only through his boss script, which he never had.
 UPDATE `creature_template` SET `ScriptName` = 'boss_thorim' WHERE `entry` = 32865 AND `ScriptName` = '';
+
+-- Death Knight Cavaliers ride, like the ones already here.
+DELETE FROM `creature_addon` WHERE `guid` BETWEEN @CGUID+8 AND @CGUID+11;
+INSERT INTO `creature_addon` (`guid`, `path_id`, `mount`, `bytes1`, `bytes2`, `emote`, `auras`) VALUES
+(@CGUID+8, 0, 25278, 0, 1, 0, NULL),
+(@CGUID+9, 0, 25278, 0, 1, 0, NULL),
+(@CGUID+10, 0, 25278, 0, 1, 0, NULL),
+(@CGUID+11, 0, 25278, 0, 1, 0, NULL);
+
+-- Each Naxxramas spawn stays dead with the boss its pack is linked to. @CGUID+5 stands in a pack without a link.
+DELETE FROM `linked_respawn` WHERE `linkType` = 0 AND `guid` BETWEEN @CGUID+0 AND @CGUID+15;
+INSERT INTO `linked_respawn` (`guid`, `linkedGuid`, `linkType`) VALUES
+(@CGUID+0, 127814, 0), -- Anub'Rekhan
+(@CGUID+12, 127800, 0), -- Grand Widow Faerlina
+(@CGUID+13, 127800, 0), -- Grand Widow Faerlina
+(@CGUID+1, 130960, 0), -- Maexxna
+(@CGUID+2, 130960, 0), -- Maexxna
+(@CGUID+3, 130960, 0), -- Maexxna
+(@CGUID+4, 130960, 0), -- Maexxna
+(@CGUID+6, 128135, 0), -- Patchwerk
+(@CGUID+7, 128135, 0), -- Patchwerk
+(@CGUID+8, 128312, 0), -- Instructor Razuvious
+(@CGUID+9, 128312, 0), -- Instructor Razuvious
+(@CGUID+10, 128312, 0), -- Instructor Razuvious
+(@CGUID+14, 128312, 0), -- Instructor Razuvious
+(@CGUID+15, 128312, 0), -- Instructor Razuvious
+(@CGUID+11, 130963, 0); -- Baron Rivendare
