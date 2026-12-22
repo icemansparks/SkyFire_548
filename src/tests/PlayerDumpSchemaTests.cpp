@@ -131,6 +131,21 @@ namespace
         return passed;
     }
 
+    bool TestAccountSpellRowsKeepTheTargetAccounts()
+    {
+        bool passed = true;
+
+        std::string line = "INSERT INTO `account_spell` VALUES ('4', '458', '1', '0');";
+        passed &= Expect(Skyfire::PlayerDump::KeepExistingRow(line)
+            && line == "INSERT IGNORE INTO `account_spell` VALUES ('4', '458', '1', '0');",
+            "An account spell should not replace the target account's row");
+
+        std::string broken = "UPDATE `account_spell` SET `spell` = 1;";
+        passed &= Expect(!Skyfire::PlayerDump::KeepExistingRow(broken), "A line that is no INSERT should be refused");
+
+        return passed;
+    }
+
     bool TestCharacterPetColumnPositionsMatchSchema()
     {
         std::vector<std::string> columns =
@@ -151,6 +166,7 @@ int main()
     bool passed = true;
 
     passed &= TestCharacterDumpColumnPositionsMatchSchema();
+    passed &= TestAccountSpellRowsKeepTheTargetAccounts();
     passed &= TestCharacterPetColumnPositionsMatchSchema();
     passed &= TestPetDeclinedNameColumnPositionsMatchSchema();
 

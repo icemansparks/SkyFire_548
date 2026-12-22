@@ -22,6 +22,8 @@ enum DumpTableType
     // character_spell, character_spell_charges, character_spell_cooldown, character_ticket, character_talent.
     // character_cuf_profiles, character_currency
 
+    DTT_ACCOUNT_SPELL,  // <- account                       // account_spell
+
     DTT_EQSET_TABLE,    // <- guid                          // character_equipmentsets
 
     DTT_INVENTORY,      //    -> item guids collection      // character_inventory
@@ -71,6 +73,22 @@ namespace PlayerDump
     {
         uint32 const Id = 1;
         uint32 const Owner = 2;
+    }
+
+    namespace AccountSpellFields
+    {
+        uint32 const Account = 1;
+    }
+
+    // Turns a dump line's INSERT into one that leaves a row the database already has untouched.
+    inline bool KeepExistingRow(std::string& line)
+    {
+        std::string const insert = "INSERT INTO ";
+        if (line.compare(0, insert.size(), insert) != 0)
+            return false;
+
+        line.replace(0, insert.size(), "INSERT IGNORE INTO ");
+        return true;
     }
 }
 }
