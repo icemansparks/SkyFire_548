@@ -105,10 +105,14 @@ PreparedResultSet::PreparedResultSet(MYSQL_STMT* stmt, MYSQL_RES* result, uint64
                     case MYSQL_TYPE_BLOB:
                     case MYSQL_TYPE_STRING:
                     case MYSQL_TYPE_VAR_STRING:
+                        // A NULL column leaves *length unset, so it can hold the length of an
+                        // earlier row's value. Copy only the terminator and store length 0: the
+                        // old copy of buffer_length bytes from "" read past the literal, and
+                        // GetString() returned those bytes. With length 0 IsNull() is true.
                         m_rows[uint32(m_rowPosition)][fIndex].SetByteValue("",
-                            m_rBind[fIndex].buffer_length,
+                            1,
                             m_rBind[fIndex].buffer_type,
-                            *m_rBind[fIndex].length);
+                            0);
                         break;
                     default:
                         m_rows[uint32(m_rowPosition)][fIndex].SetByteValue(0,
