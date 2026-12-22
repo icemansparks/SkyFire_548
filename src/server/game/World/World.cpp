@@ -48,6 +48,7 @@
 #include "MapManager.h"
 #include "Memory.h"
 #include "MMapFactory.h"
+#include "MountFactions.h"
 #include "ObjectMgr.h"
 #include "Opcodes.h"
 #include "OutdoorPvPMgr.h"
@@ -1720,6 +1721,10 @@ void World::SetInitialWorldSettings()
 
     CharacterDatabaseCleaner::CleanDatabase();
 
+    // needs the SpellInfo store and the SkillLineAbility map (LoadSpellInfoStore and LoadSkillLineAbilityMap above)
+    SF_LOG_INFO("server.loading", "Moving account-wide spells to their accounts...");
+    Player::MoveAccountWideSpellsToAccounts();
+
     SF_LOG_INFO("server.loading", "Loading the max pet number...");
     sObjectMgr->LoadPetNumber();
 
@@ -1838,6 +1843,9 @@ void World::SetInitialWorldSettings()
 
     SF_LOG_INFO("server.loading", "Loading faction change spell pairs...");
     sObjectMgr->LoadFactionChangeSpells();
+
+    SF_LOG_INFO("server.loading", "Loading mount factions...");
+    Skyfire::MountFactions::Load();                          // must be after LoadItemTemplates() and LoadFactionChangeSpells()
 
     SF_LOG_INFO("server.loading", "Loading faction change item pairs...");
     sObjectMgr->LoadFactionChangeItems();
