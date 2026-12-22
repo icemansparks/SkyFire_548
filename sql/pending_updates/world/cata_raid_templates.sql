@@ -5,8 +5,8 @@
 -- `exp` sets the level cap the core uses for the experience of a kill and the aggro range of a boss, and picks the base melee
 -- damage of a template without damage values, as most of these are. Health does not depend on it.
 -- 26 of them point to templates for 25-man and heroic mode, which the core loads there. Those were level 1, friendly and without
--- flags: they get everything but name and health from the normal template. The source has no such templates, so their health
--- modifiers stay as they are. None of the templates changed here has a spawn on another map.
+-- flags: they get the level, expansion, faction, flags, speeds, attack times, gossip, vehicle and detection range of the normal
+-- template. The source has no such templates, so their health modifiers and other values stay as they are. None of the templates changed here has a spawn on another map.
 
 UPDATE `creature_template` SET `exp` = 2 WHERE `exp` = 0 AND `entry` IN (
   58036);
