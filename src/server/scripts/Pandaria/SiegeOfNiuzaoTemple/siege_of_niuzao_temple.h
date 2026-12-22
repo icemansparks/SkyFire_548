@@ -28,17 +28,35 @@ enum Bosses
     BOSS_VOJAK,
     BOSS_PAVALAK,
     BOSS_NERONOK,
-    TOTAL_ENCOUNTERS
+    TOTAL_ENCOUNTERS,
+
+    DATA_VOJAK_DOOR
 };
 
 enum Creatures
 {
-    NPC_JINBAK          = 61567
+    NPC_JINBAK              = 61567,
+    NPC_VOJAK               = 61634,
+
+    // Commander Vo'jak event
+    NPC_SIKTHIK_DEMOLISHER  = 61670,
+    NPC_SIKTHIK_WARRIOR     = 61701,
+    NPC_SIKTHIK_SWARMER     = 63106,
+    NPC_BREACHING_CHARGE    = 65168
 };
 
 enum GameObjectIds
 {
-    GO_HARDENED_RESIN   = 213174 // after Jin'bak
+    GO_FIRE_WALL        = 210097, // closed until Vo'jak dies
+    GO_DOOR             = 212921, // breached by Yang Ironclaw after Vo'jak
+    GO_HARDENED_RESIN   = 213174  // after Jin'bak
+};
+
+// Shared between the Vo'jak event scripts
+enum VojakActions
+{
+    ACTION_ENGAGE_COMBAT    = 1,
+    ACTION_RESET_COMBAT     = 2
 };
 
 #endif // SIEGE_OF_NIUZAO_TEMPLE_H_

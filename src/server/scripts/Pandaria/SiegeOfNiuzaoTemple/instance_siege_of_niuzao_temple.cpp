@@ -22,6 +22,12 @@
 #include "siege_of_niuzao_temple.h"
 #include "siege_of_niuzao_temple_save_data.h"
 
+static DoorData const doorData[] =
+{
+    { GO_FIRE_WALL, BOSS_VOJAK, DOOR_TYPE_PASSAGE, BOUNDARY_NONE },
+    { 0,            0,          DOOR_TYPE_ROOM,    BOUNDARY_NONE }
+};
+
 class instance_siege_of_niuzao_temple : public InstanceMapScript
 {
     public:
@@ -32,7 +38,9 @@ class instance_siege_of_niuzao_temple : public InstanceMapScript
             instance_siege_of_niuzao_temple_InstanceScript(Map* map) : InstanceScript(map)
             {
                 SetBossNumber(TOTAL_ENCOUNTERS);
+                LoadDoorData(doorData);
                 jinbakDoorGUID = 0;
+                vojakDoorGUID = 0;
             }
 
             void OnGameObjectCreate(GameObject* go) OVERRIDE
@@ -46,9 +54,31 @@ class instance_siege_of_niuzao_temple : public InstanceMapScript
                         if (GetBossState(BOSS_JINBAK) == DONE)
                             go->RemoveFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_NOT_SELECTABLE);
                         break;
+                    case GO_FIRE_WALL:
+                        AddDoor(go, true);
+                        break;
+                    case GO_DOOR:
+                        vojakDoorGUID = go->GetGUID();
+
+                        // The gate Yang Ironclaw blasted open stays open after a reload.
+                        if (GetBossState(BOSS_VOJAK) == DONE)
+                            HandleGameObject(vojakDoorGUID, true, go);
+                        break;
                     default:
                         break;
                 }
+            }
+
+            void OnGameObjectRemove(GameObject* go) OVERRIDE
+            {
+                if (go->GetEntry() == GO_FIRE_WALL)
+                    AddDoor(go, false);
+            }
+
+            void SetData(uint32 type, uint32 /*data*/) OVERRIDE
+            {
+                if (type == DATA_VOJAK_DOOR)
+                    HandleGameObject(vojakDoorGUID, true);
             }
 
             bool SetBossState(uint32 type, EncounterState state) OVERRIDE
@@ -105,6 +135,7 @@ class instance_siege_of_niuzao_temple : public InstanceMapScript
 
         private:
             uint64 jinbakDoorGUID;
+            uint64 vojakDoorGUID;
         };
 
         InstanceScript* GetInstanceScript(InstanceMap* map) const OVERRIDE
