@@ -444,6 +444,234 @@ class npc_sap_spray : public CreatureScript
         }
 };
 
+static const Position attackPos = { 2080.853f, 5056.36f, 143.6199f, 0.0f };
+
+enum
+{
+    DATA_CATAPULT_ASSIGNED      = 10,
+
+    NPC_MANTID_SOLDIER          = 62348,
+
+    SPELL_CATAPULT_CHANNEL      = 124067,
+    SPELL_CATAPULT_PRECAST      = 124083,
+    SPELL_FIRE_CATAPULT         = 124017
+};
+
+// Mantid Catapult - 63565
+class npc_mantid_catapult : public CreatureScript
+{
+    enum
+    {
+        EVENT_INIT              = 1,
+        EVENT_SOLDIER_CHANNEL,
+        EVENT_CAST,
+        EVENT_FIRE,
+    };
+
+    public:
+        npc_mantid_catapult() : CreatureScript("npc_mantid_catapult") { }
+
+        struct npc_mantid_catapultAI : public ScriptedAI
+        {
+            npc_mantid_catapultAI(Creature* creature) : ScriptedAI(creature) { }
+
+            void Reset() OVERRIDE
+            {
+                me->setActive(true);
+                events.Reset();
+                if (soldierList.empty())
+                    events.ScheduleEvent(EVENT_INIT, urand(1000, 6000));
+                else
+                    events.ScheduleEvent(EVENT_SOLDIER_CHANNEL, urand(5000, 18000));
+            }
+
+            void UpdateAI(uint32 diff) OVERRIDE
+            {
+                events.Update(diff);
+                while (uint32 eventId = events.ExecuteEvent())
+                {
+                    switch (eventId)
+                    {
+                        case EVENT_INIT:
+                        {
+                            std::list<Creature*> cList;
+                            me->GetCreatureListWithEntryInGrid(cList, NPC_MANTID_SOLDIER, 50.0f);
+
+                            cList.sort(Skyfire::ObjectDistanceOrderPred(me));
+
+                            for (auto &&itr : cList)
+                            {
+                                // Lining up is an evade: it would take a fighting soldier out of its combat
+                                if (itr->IsAlive() && !itr->IsInCombat()
+                                    && !itr->AI()->GetData(DATA_CATAPULT_ASSIGNED))
+                                {
+                                    soldierList.push_back(itr->GetGUID());
+                                    itr->AI()->SetGUID(me->GetGUID(), soldierList.size());
+                                }
+
+                                if (soldierList.size() >= 3)
+                                    break;
+                            }
+
+                            if (soldierList.empty())
+                            {
+                                // Soldiers not loaded or all assigned yet: look again later
+                                events.ScheduleEvent(EVENT_INIT, 5000);
+                                break;
+                            }
+
+                            events.ScheduleEvent(EVENT_SOLDIER_CHANNEL, urand(5000, 18000)); // To make sure catapults dont fire simultaneously
+                            break;
+                        }
+                        case EVENT_SOLDIER_CHANNEL:
+                        {
+                            bool gotSoldier = false;
+
+                            // No living soldier out of combat -> check again later
+
+                            for (auto &&itr : soldierList)
+                            {
+                                if (Creature* soldier = ObjectAccessor::GetCreature(*me, itr))
+                                {
+                                    if (soldier->IsAlive() && !soldier->IsInCombat())
+                                    {
+                                        gotSoldier = true;
+                                        soldier->CastSpell(soldier, SPELL_CATAPULT_CHANNEL, true);
+                                    }
+                                }
+                            }
+
+                            if (gotSoldier)
+                                events.ScheduleEvent(EVENT_CAST, 2000);
+                            else
+                                events.ScheduleEvent(EVENT_SOLDIER_CHANNEL, 5000);
+                            break;
+                        }
+                        case EVENT_CAST:
+                            DoCast(me, SPELL_CATAPULT_PRECAST, false);
+                            events.ScheduleEvent(EVENT_FIRE, 3000);
+                            break;
+                        case EVENT_FIRE:
+                        {
+                            Position pos = attackPos;
+                            me->MovePosition(pos, frand(20.0f, 50.0f), (float)rand_norm() * static_cast<float>(2 * M_PI));
+                            if (!me->IsWithinDist2d(&pos, 200.0f))
+                                me->GetNearPosition(pos, 199.0f, me->GetRelativeAngle(&pos));
+
+                            me->CastSpell(pos.GetPositionX(), pos.GetPositionY(), pos.GetPositionZ(), SPELL_FIRE_CATAPULT, false);
+
+                            events.ScheduleEvent(EVENT_SOLDIER_CHANNEL, 10000);
+                            break;
+                        }
+                        default:
+                            break;
+                    }
+                }
+
+                DoMeleeAttackIfReady();
+            }
+        private:
+            EventMap events;
+            std::list<uint64> soldierList;
+        };
+
+        CreatureAI* GetAI(Creature* creature) const OVERRIDE
+        {
+            return new npc_mantid_catapultAI(creature);
+        }
+};
+
+// Sik'Thik Soldier - 62348
+class npc_mantid_soldier_catapult : public CreatureScript
+{
+    enum Spells
+    {
+        SPELL_SERRATED_BLADE        = 119840
+    };
+
+    public:
+        npc_mantid_soldier_catapult() : CreatureScript("npc_mantid_soldier_catapult") { }
+
+        struct npc_mantid_soldier_catapultAI : public ScriptedAI
+        {
+            npc_mantid_soldier_catapultAI(Creature* creature) : ScriptedAI(creature)
+            {
+                catapultGUID = 0;
+            }
+
+            void Reset() OVERRIDE
+            {
+                me->setActive(true);
+                bladetimer = urand(5000, 6000);
+            }
+
+            uint32 GetData(uint32 type) const OVERRIDE
+            {
+                if (type == DATA_CATAPULT_ASSIGNED)
+                {
+                    return catapultGUID ? 1 : 0;
+                }
+                return 0;
+            }
+
+            void SetGUID(uint64 guid, int32 counter) OVERRIDE
+            {
+                // update home position based on the counter
+                // soldiers line up behind the catapult
+                if (Creature* catapult = ObjectAccessor::GetCreature(*me, guid))
+                {
+                    catapultGUID = guid;
+
+                    //Arrange around the position of the "spoon"
+                    Position anchorPos;
+                    catapult->GetNearPosition(anchorPos, -9.0f, 0.0f);
+                    linePos = anchorPos;
+                    catapult->MovePosition(linePos, INTERACTION_DISTANCE, float(M_PI / 2.0) * (float)counter);
+                    linePos.m_orientation = linePos.GetAngle(&anchorPos);
+
+                    me->SetHomePosition(linePos);
+                    EnterEvadeMode();
+                }
+            }
+
+            void JustRespawned() OVERRIDE
+            {
+                ScriptedAI::JustRespawned();
+
+                // Removing the corpse put the home position back to the spawn point
+                if (catapultGUID)
+                {
+                    me->SetHomePosition(linePos);
+                    EnterEvadeMode();
+                }
+            }
+
+            void UpdateAI(uint32 diff) OVERRIDE
+            {
+                if (!UpdateVictim())
+                    return;
+
+                if (bladetimer <= diff)
+                {
+                    DoCastVictim(SPELL_SERRATED_BLADE, false);
+                    bladetimer = urand(4000, 7000);
+                } else bladetimer -= diff;
+
+                DoMeleeAttackIfReady();
+            }
+
+        private:
+            uint64 catapultGUID;
+            Position linePos;
+            uint32 bladetimer;
+        };
+
+        CreatureAI* GetAI(Creature* creature) const OVERRIDE
+        {
+            return new npc_mantid_soldier_catapultAI(creature);
+        }
+};
+
 void AddSC_siege_of_niuzao_temple()
 {
     new npc_sikthik_vanguard();
@@ -454,4 +682,6 @@ void AddSC_siege_of_niuzao_temple()
     new spell_resin_weaving();
     new npc_resin_flake();
     new npc_sap_spray();
+    new npc_mantid_catapult();
+    new npc_mantid_soldier_catapult();
 }

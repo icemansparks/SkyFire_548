@@ -1,0 +1,43 @@
+-- Siege of Niuzao Temple (map 1011): the Mantid Catapults and their Sik'thik Soldiers.
+-- Spawn rows ported from alexkulya/pandaria_5.4.8 release 2026_08_16.
+
+SET @CGUID := 9830211;
+
+-- 61448 is the soldier General Pa'valak summons; same script in the source
+UPDATE `creature_template` SET `ScriptName`='npc_mantid_soldier_catapult' WHERE `entry` IN (61448,62348);
+UPDATE `creature_template` SET `ScriptName`='npc_mantid_catapult' WHERE `entry`=63565;
+
+-- Placeholder templates (level 1, friendly) take the source's values. Damage stays empty: the core's base damage of level 89 and 90 applies.
+UPDATE `creature_template` SET `minlevel`=89,`maxlevel`=89,`faction_A`=14,`faction_H`=14,`dmg_multiplier`=1.4,`unit_flags`=`unit_flags`|32768 WHERE `entry`=62348;
+UPDATE `creature_template` SET `minlevel`=90,`maxlevel`=90,`faction_A`=14,`faction_H`=14,`unit_flags`=`unit_flags`|33555200 WHERE `entry`=63565;
+
+DELETE FROM `creature` WHERE `guid` BETWEEN @CGUID AND @CGUID+27;
+INSERT INTO `creature` (`guid`,`id`,`map`,`spawnMask`,`position_x`,`position_y`,`position_z`,`orientation`,`spawntimesecs`,`spawndist`,`MovementType`) VALUES
+(@CGUID+0,62348,1011,262,1778.67,5405.81,143.96,0.630,7200,0,0),
+(@CGUID+1,62348,1011,262,1780.99,5396.36,142.89,0.630,7200,0,0),
+(@CGUID+2,62348,1011,262,1787.18,5391.23,142.56,1.284,7200,0,0),
+(@CGUID+3,62348,1011,262,1797.38,5395.99,143.57,1.434,7200,0,0),
+(@CGUID+4,62348,1011,262,1807.23,5335.05,142.37,5.313,7200,0,0),
+(@CGUID+5,62348,1011,262,1810.94,5334.18,142.74,5.399,7200,0,0),
+(@CGUID+6,62348,1011,262,1811.50,5338.33,142.78,5.313,7200,0,0),
+(@CGUID+7,62348,1011,262,1814.64,5337.08,143.06,5.313,7200,0,0),
+(@CGUID+8,62348,1011,262,1817.88,5343.93,143.48,5.313,7200,0,0),
+(@CGUID+9,62348,1011,262,1818.35,5336.21,143.35,5.399,7200,0,0),
+(@CGUID+10,62348,1011,262,1818.91,5340.36,143.43,5.313,7200,0,0),
+(@CGUID+11,62348,1011,262,1821.59,5343.06,143.62,5.399,7200,0,0),
+(@CGUID+12,62348,1011,262,1822.15,5347.21,143.70,5.313,7200,0,0),
+(@CGUID+13,62348,1011,262,1845.25,5361.70,143.34,5.487,7200,0,0),
+(@CGUID+14,62348,1011,262,1849.50,5360.79,143.34,5.487,7200,0,0),
+(@CGUID+15,62348,1011,262,1849.54,5365.57,143.18,5.487,7200,0,0),
+(@CGUID+16,62348,1011,262,1853.25,5363.93,143.19,5.487,7200,0,0),
+(@CGUID+17,62348,1011,262,1856.91,5363.56,143.20,5.399,7200,0,0),
+(@CGUID+18,62348,1011,262,1857.60,5367.07,143.05,5.399,7200,0,0),
+(@CGUID+19,62348,1011,262,1857.66,5371.53,142.90,5.487,7200,0,0),
+(@CGUID+20,62348,1011,262,1861.60,5370.60,142.92,5.487,7200,0,0),
+(@CGUID+21,62348,1011,262,1862.05,5375.26,142.73,5.487,7200,0,0),
+(@CGUID+22,63565,1011,262,1819.57,5311.24,143.72,5.407,7200,0,0),
+(@CGUID+23,63565,1011,262,1831.27,5317.60,143.86,5.350,7200,0,0),
+(@CGUID+24,63565,1011,262,1849.37,5314.98,146.87,5.361,7200,0,0),
+(@CGUID+25,63565,1011,262,1858.32,5332.48,143.58,5.361,7200,0,0),
+(@CGUID+26,63565,1011,262,1865.07,5348.14,143.72,5.251,7200,0,0),
+(@CGUID+27,63565,1011,262,1880.85,5356.37,143.62,5.251,7200,0,0);
