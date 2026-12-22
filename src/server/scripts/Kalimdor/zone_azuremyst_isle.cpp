@@ -125,7 +125,7 @@ public:
                     {
                         Talk(SAY_HEAL, player);
 
-                        player->TalkedToCreature(me->GetEntry(), me->GetGUID());
+                        player->KilledMonsterCredit(me->GetEntry(), me->GetGUID());
                     }
 
                     me->GetMotionMaster()->Clear();

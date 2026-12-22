@@ -350,7 +350,7 @@ public:
                 player->SEND_GOSSIP_MENU(10795, creature->GetGUID());
                 break;
             case GOSSIP_ACTION_INFO_DEF+2:
-                player->TalkedToCreature(creature->GetEntry(), creature->GetGUID());
+                player->KilledMonsterCredit(creature->GetEntry(), creature->GetGUID());
                 player->SEND_GOSSIP_MENU(10796, creature->GetGUID());
                 break;
         }
