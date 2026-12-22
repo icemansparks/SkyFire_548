@@ -10,6 +10,7 @@ SDComment: Instance Data Scripts and functions to acquire mobs and set encounter
 SDCategory: Caverns of Time, Mount Hyjal
 EndScriptData */
 
+#include "Chat.h"
 #include "ScriptMgr.h"
 #include "InstanceScript.h"
 #include "ScriptedCreature.h"
@@ -169,13 +170,15 @@ public:
                                     if (PlayerList.isEmpty())
                                          return;
 
+                                    // MonsterYell would name the trigger as the speaker
+                                    WorldPacket yell;
+                                    ChatHandler::BuildChatPacket(yell, ChatMsg::CHAT_MSG_MONSTER_YELL, Language::LANG_UNIVERSAL, unit->GetGUID(), 0, YELL_EFFORTS, 0, YELL_EFFORTS_NAME);
+
                                     for (Map::PlayerList::const_iterator i = PlayerList.begin(); i != PlayerList.end(); ++i)
                                     {
                                          if (i->GetSource())
                                          {
-                                            WorldPacket packet(SMSG_MESSAGECHAT, 200);
-                                            unit->MonsterYell(YELL_EFFORTS, Language::LANG_UNIVERSAL, i->GetSource());
-                                            i->GetSource()->GetSession()->SendPacket(&packet);
+                                            i->GetSource()->GetSession()->SendPacket(&yell);
 
                                             ObjectGuid guid = unit->GetGUID();
 
