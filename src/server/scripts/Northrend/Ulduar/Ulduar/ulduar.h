@@ -188,9 +188,9 @@ enum UlduarGameObjects
     GO_HODIR_CHEST_HERO                     = 194308,
     GO_HODIR_CHEST                          = 194307,
 
-    // Thorim
-    GO_THORIM_CHEST_HERO                    = 194315,
-    GO_THORIM_CHEST                         = 194314,
+    // Thorim (hard mode has its own caches: 194313 and 194315)
+    GO_THORIM_CHEST_HERO                    = 194314,
+    GO_THORIM_CHEST                         = 194312,
 
     // Vezax
     GO_VEZAX_DOOR                           = 194750,
