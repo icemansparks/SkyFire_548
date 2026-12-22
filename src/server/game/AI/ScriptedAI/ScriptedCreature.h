@@ -315,6 +315,7 @@ struct ScriptedAI : public CreatureAI
         switch (_difficulty)
         {
             case DIFFICULTY_10MAN_NORMAL:
+            case DIFFICULTY_10MAN_HEROIC:
                 return normal10;
             case DIFFICULTY_25MAN_NORMAL:
                 return normal25;
@@ -326,7 +327,7 @@ struct ScriptedAI : public CreatureAI
     }
 
     template<class T> inline
-        const T& RAID_MODE(const T& normal10, const T& normal25, const T& flex, const T& lfr) const
+        const T& RAID_MODE(const T& normal10, const T& normal25, const T& heroic10, const T& heroic25) const
     {
         switch (_difficulty)
         {
@@ -334,10 +335,10 @@ struct ScriptedAI : public CreatureAI
                 return normal10;
             case DIFFICULTY_25MAN_NORMAL:
                 return normal25;
-            case DIFFICULTY_FLEX:
-                return flex;
-            case DIFFICULTY_25MAN_LFR:
-                return lfr;
+            case DIFFICULTY_10MAN_HEROIC:
+                return heroic10;
+            case DIFFICULTY_25MAN_HEROIC:
+                return heroic25;
             default:
                 break;
         }

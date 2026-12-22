@@ -1490,7 +1490,7 @@ bool Unit::HandleAuraProc(Unit* victim, uint32 /*damage*/, Aura* triggeredByAura
                 {
                     *handled = true;
                     uint32 stack = triggeredByAura->GetStackAmount();
-                    int32 const mod = (GetMap()->GetSpawnMode() & 1) ? 1500 : 1250;
+                    int32 const mod = GetMap()->Is25ManRaid() ? 1500 : 1250;
                     int32 dmg = 0;
                     for (uint8 i = 1; i < stack; ++i)
                         dmg += mod * stack;
