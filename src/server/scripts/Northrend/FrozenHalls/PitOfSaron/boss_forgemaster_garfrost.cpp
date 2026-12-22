@@ -25,6 +25,7 @@ enum Yells
 enum Spells
 {
     SPELL_PERMAFROST            = 70326,
+    SPELL_PERMAFROST_TRIGGERED  = 68786,
     SPELL_THROW_SARONITE        = 68788,
     SPELL_THUNDERING_STOMP      = 68771,
     SPELL_CHILLING_WAVE         = 68778,
@@ -32,9 +33,6 @@ enum Spells
     SPELL_FORGE_MACE            = 68785,
     SPELL_FORGE_BLADE           = 68774
 };
-
-#define SPELL_PERMAFROST_HELPER RAID_MODE<uint32>(68786, 70336)
-#define SPELL_FORGE_BLADE_HELPER RAID_MODE<uint32>(68774, 70334)
 
 enum Phases
 {
@@ -139,7 +137,7 @@ class boss_garfrost : public CreatureScript
                 }
                 if (events.IsInPhase(PHASE_THREE))
                 {
-                    me->RemoveAurasDueToSpell(SPELL_FORGE_BLADE_HELPER);
+                    me->RemoveAurasDueToSpell(SPELL_FORGE_BLADE);
                     DoCast(me, SPELL_FORGE_MACE);
                     SetEquipmentSlots(false, EQUIP_ID_MACE);
                 }
@@ -148,9 +146,9 @@ class boss_garfrost : public CreatureScript
 
             void SpellHitTarget(Unit* target, const SpellInfo* spell) OVERRIDE
             {
-                if (spell->Id == SPELL_PERMAFROST_HELPER)
+                if (spell->Id == SPELL_PERMAFROST_TRIGGERED)
                 {
-                    if (Aura* aura = target->GetAura(SPELL_PERMAFROST_HELPER))
+                    if (Aura* aura = target->GetAura(SPELL_PERMAFROST_TRIGGERED))
                         _permafrostStack = std::max<uint32>(_permafrostStack, aura->GetStackAmount());
                 }
             }

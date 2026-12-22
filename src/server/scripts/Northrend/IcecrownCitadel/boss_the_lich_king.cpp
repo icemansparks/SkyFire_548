@@ -169,12 +169,7 @@ enum Spells
     SPELL_FRENZY                        = 28747,
 };
 
-#define NECROTIC_PLAGUE_LK   RAID_MODE<uint32>(70337, 73912, 73913, 73914)
-#define NECROTIC_PLAGUE_PLR  RAID_MODE<uint32>(70338, 73785, 73786, 73787)
-#define REMORSELESS_WINTER_1 RAID_MODE<uint32>(68981, 74270, 74271, 74272)
-#define REMORSELESS_WINTER_2 RAID_MODE<uint32>(72259, 74273, 74274, 74275)
 #define SUMMON_VALKYR        RAID_MODE<uint32>(69037, 74361, 69037, 74361)
-#define HARVEST_SOUL         RAID_MODE<uint32>(68980, 74325, 74296, 74297)
 
 enum Events
 {
@@ -757,7 +752,7 @@ class boss_the_lich_king : public CreatureScript
 
             void SpellHitTarget(Unit* /*target*/, SpellInfo const* spell) OVERRIDE
             {
-                if (spell->Id == REMORSELESS_WINTER_1 || spell->Id == REMORSELESS_WINTER_2)
+                if (spell->Id == SPELL_REMORSELESS_WINTER_1 || spell->Id == SPELL_REMORSELESS_WINTER_2)
                 {
                     SendLightOverride(LIGHT_SNOWSTORM, 5000);
                     SendWeather(WEATHER_STATE_LIGHT_SNOW);
@@ -899,7 +894,7 @@ class boss_the_lich_king : public CreatureScript
                             events.ScheduleEvent(EVENT_INFEST, urand(21000, 24000), 0, events.IsInPhase(PHASE_ONE) ? PHASE_ONE : PHASE_TWO);
                             break;
                         case EVENT_NECROTIC_PLAGUE:
-                            if (Unit* target = SelectTarget(SELECT_TARGET_RANDOM, 1, NecroticPlagueTargetCheck(me, NECROTIC_PLAGUE_LK, NECROTIC_PLAGUE_PLR)))
+                            if (Unit* target = SelectTarget(SELECT_TARGET_RANDOM, 1, NecroticPlagueTargetCheck(me, SPELL_NECROTIC_PLAGUE, SPELL_NECROTIC_PLAGUE_JUMP)))
                             {
                                 Talk(EMOTE_NECROTIC_PLAGUE_WARNING, target);
                                 DoCast(target, SPELL_NECROTIC_PLAGUE);
@@ -1639,7 +1634,7 @@ class npc_strangulate_vehicle : public CreatureScript
                                     else
                                     {
                                         summoner->CastSpell(summoner, SPELL_HARVEST_SOULS_TELEPORT, true);
-                                        summoner->RemoveAurasDueToSpell(HARVEST_SOUL, 0, 0, AURA_REMOVE_BY_EXPIRE);
+                                        summoner->RemoveAurasDueToSpell(SPELL_HARVEST_SOULS, 0, 0, AURA_REMOVE_BY_EXPIRE);
                                     }
                                 }
                             }

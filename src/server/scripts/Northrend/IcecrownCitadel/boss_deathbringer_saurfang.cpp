@@ -105,9 +105,6 @@ enum Spells
     SPELL_PERMANENT_FEIGN_DEATH         = 70628,
 };
 
-// Helper to get id of the aura on different modes (HasAura(baseId) wont work)
-#define BOILING_BLOOD_HELPER RAID_MODE<int32>(72385, 72441, 72442, 72443)
-
 enum EventTypes
 {
     EVENT_INTRO_ALLIANCE_1      = 1,
