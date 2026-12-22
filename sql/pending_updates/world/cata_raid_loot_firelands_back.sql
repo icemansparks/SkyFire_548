@@ -5,6 +5,8 @@
 -- Ragnaros in 25-man: the source fills only the chest of that mode (Cache of the Fire Lord 209261), which his boss script shows.
 -- Without that script no chest appears, so his corpse carries its list, as it does in 10-man.
 -- Its negative chances are the source's too: Seething Cinder and Eternal Ember only drop for players on their quests (29270, 29135).
+-- Ragnaros's heroic head tokens (list 71684): the source has the Protector's shoulder token (71687) in place of the head token
+-- (71684). Corrected here; the 4.3.4 TDB agrees.
 -- Majordomo Staghelm's 25-man tokens: the source rolls group 2 of list 71674, which has only group 1, so nothing would drop. Group 1 here.
 -- Baleroc, Ragnaros had templates for the harder modes that nothing pointed to: level 1, friendly and without flags. Linked here.
 -- The harder modes take level, faction, flags, speeds, attack times and skinning loot from the normal template; movement
@@ -278,4 +280,4 @@ INSERT INTO `reference_loot_template` (`entry`, `item`, `ChanceOrQuestChance`, `
 (71676, 71683, 33, 1, 1, 1, 1), -- Gauntlets of the Fiery Protector
 (71684, 71670, 33, 1, 1, 1, 1), -- Crown of the Fiery Vanquisher
 (71684, 71677, 34, 1, 1, 1, 1), -- Crown of the Fiery Conqueror
-(71684, 71687, 33, 1, 1, 1, 1); -- Shoulders of the Fiery Protector
+(71684, 71684, 33, 1, 1, 1, 1); -- Crown of the Fiery Protector
