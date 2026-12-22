@@ -558,10 +558,20 @@ class npc_mantid_catapult : public CreatureScript
                         {
                             Position pos = attackPos;
                             me->MovePosition(pos, frand(20.0f, 50.0f), (float)rand_norm() * static_cast<float>(2 * M_PI));
-                            if (!me->IsWithinDist2d(&pos, 200.0f))
-                                me->GetNearPosition(pos, 199.0f, me->GetRelativeAngle(&pos));
 
-                            me->CastSpell(pos.GetPositionX(), pos.GetPositionY(), pos.GetPositionZ(), SPELL_FIRE_CATAPULT, false);
+                            // The spell reaches 200 yards: a farther point is brought in on the line of fire. Its
+                            // height stays on that line: the ground below is so deep that a point there is out of range.
+                            float x = pos.GetPositionX(), y = pos.GetPositionY(), z = pos.GetPositionZ();
+                            float const dist = me->GetExactDist2d(&pos);
+                            if (dist > 199.0f)
+                            {
+                                float const part = 199.0f / dist;
+                                x = me->GetPositionX() + (x - me->GetPositionX()) * part;
+                                y = me->GetPositionY() + (y - me->GetPositionY()) * part;
+                                z = me->GetPositionZ() + (z - me->GetPositionZ()) * part;
+                            }
+
+                            me->CastSpell(x, y, z, SPELL_FIRE_CATAPULT, false);
 
                             events.ScheduleEvent(EVENT_SOLDIER_CHANNEL, 10000);
                             break;
