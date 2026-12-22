@@ -1287,7 +1287,7 @@ void GameEventMgr::ApplyNewEvent(uint16 event_id)
     // update bg holiday
     UpdateBattlegroundSettings();
     // check for seasonal quest reset.
-    sWorld->ResetEventSeasonalQuests(event_id);
+    sWorld->ResetEventSeasonalQuests(event_id, GetSeasonStart(event_id, time(NULL)));
 }
 
 void GameEventMgr::UpdateEventNPCFlags(uint16 event_id)
@@ -1736,6 +1736,28 @@ void GameEventMgr::HandleQuestComplete(uint32 quest_id)
             }
         }
     }
+}
+
+time_t GameEventMgr::GetSeasonStart(uint16 entry, time_t currentTime) const
+{
+    // A start outside the event's schedule, such as `.event start`, opens a season of its own.
+    GameEventData const& event = mGameEvent[entry];
+    if (event.state != GAMEEVENT_NORMAL || !CheckOneGameEvent(entry))
+        return currentTime;
+
+    GameEventSchedule::EventWindow window;
+    bool found = false;
+    if (event.holiday_id == HolidayIds::HOLIDAY_FEAST_OF_WINTER_VEIL || entry == 52 || entry == 50) // 52: gifts, 50: Pirates' Day
+        found = GameEventSchedule::GetAnnualDateWindow(currentTime, event.start, event.length, window);
+    else if (event.holiday_id == HolidayIds::HOLIDAY_PILGRIMS_BOUNTY)
+        found = GameEventSchedule::GetPilgrimsBountyWindow(currentTime, window);
+    else if (event.holiday_id == HolidayIds::HOLIDAY_DARKMOON_FAIRE_TEROKKAR)
+        found = GameEventSchedule::GetMonthlyFirstWeekdayWindow(currentTime, 0, event.length, window);
+    else
+        return GameEventSchedule::GetIntervalStart(currentTime, event.start, event.occurence);
+
+    // An override keeps the event running outside its window.
+    return found && window.Start <= currentTime && currentTime < window.End ? window.Start : currentTime;
 }
 
 bool GameEventMgr::CheckOneGameEventConditions(uint16 event_id)

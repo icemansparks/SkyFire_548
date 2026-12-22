@@ -234,6 +234,30 @@ namespace
     }
 }
 
+namespace
+{
+    // A seasonal quest reopens when its completion is older than the running season's start.
+    bool TestSeasonStart()
+    {
+        using namespace GameEventSchedule;
+        bool passed = true;
+        time_t const first = MakeLocalTime(2026, 12, 15, 12);
+        EventWindow window;
+        passed &= Expect(GetAnnualDateWindow(MakeLocalTime(2027, 1, 1), first, 25920, window) && window.Start == first,
+            "A restart after New Year must not move the season's start");
+        passed &= Expect(GetAnnualDateWindow(MakeLocalTime(2027, 12, 20), first, 25920, window)
+            && window.Start == MakeLocalTime(2027, 12, 15, 12), "Next year's season must have its own start");
+
+        time_t const day = 24 * 60 * 60;
+        uint32 const year = 525600;
+        passed &= Expect(GetIntervalStart(first, first, year) == first, "The first second of a season must belong to it");
+        passed &= Expect(GetIntervalStart(first + 10 * day, first, year) == first, "A restart must not move an interval's start");
+        passed &= Expect(GetIntervalStart(first + 370 * day, first, year) == first + 365 * day, "The next interval must have its own start");
+        passed &= Expect(GetIntervalStart(first + day, first, 0) == first, "An event without an interval has one season");
+        return passed;
+    }
+}
+
 int main()
 {
     bool passed = true;
@@ -244,5 +268,6 @@ int main()
     passed &= TestMonthlyTransitions();
     passed &= TestWinterVeil();
     passed &= TestAnnualOverrides();
+    passed &= TestSeasonStart();
     return passed ? 0 : 1;
 }

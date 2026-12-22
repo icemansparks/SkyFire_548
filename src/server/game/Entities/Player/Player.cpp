@@ -14034,7 +14034,7 @@ void Player::_LoadQuestStatus(PreparedQueryResult result)
 
                 time_t quest_time = time_t(fields[3].GetUInt32());
 
-                if (quest->HasSpecialFlag(QUEST_SPECIAL_FLAGS_TIMED) && !GetQuestRewardStatus(quest_id))
+                if (quest->HasSpecialFlag(QUEST_SPECIAL_FLAGS_TIMED) && !IsQuestLockedByReward(quest_id))
                 {
                     AddTimedQuest(quest_id);
 
@@ -14235,11 +14235,16 @@ void Player::_LoadSeasonalQuestStatus(PreparedQueryResult result)
             Field* fields = result->Fetch();
             uint32 quest_id = fields[0].GetUInt32();
             uint32 event_id = fields[1].GetUInt32();
+            time_t completedTime = time_t(fields[2].GetInt64());
             Quest const* quest = sObjectMgr->GetQuestTemplate(quest_id);
             if (!quest)
                 continue;
 
-            m_seasonalquests[event_id].insert(quest_id);
+            // The quest has moved to another event since: no season start would clear this row.
+            if (event_id != sGameEventMgr->GetEventIdForQuest(quest))
+                continue;
+
+            m_seasonalquests[event_id][quest_id] = completedTime;
             SF_LOG_DEBUG("entities.player.loading", "Seasonal quest {%u} cooldown for player (GUID: %u)", quest_id, GetGUIDLow());
         } while (result->NextRow());
     }
@@ -15705,17 +15710,18 @@ void Player::_SaveSeasonalQuestStatus(SQLTransaction& trans)
     stmt->setUInt32(0, GetGUIDLow());
     trans->Append(stmt);
 
-    for (SeasonalEventQuestMap::const_iterator iter = m_seasonalquests.begin(); iter != m_seasonalquests.end(); ++iter)
+    for (SeasonalQuestMapByEvent::const_iterator iter = m_seasonalquests.begin(); iter != m_seasonalquests.end(); ++iter)
     {
         uint16 event_id = iter->first;
-        for (SeasonalQuestSet::const_iterator itr = iter->second.begin(); itr != iter->second.end(); ++itr)
+        for (SeasonalQuestMapByQuest::const_iterator itr = iter->second.begin(); itr != iter->second.end(); ++itr)
         {
-            uint32 quest_id = (*itr);
+            uint32 quest_id = itr->first;
 
             stmt = CharacterDatabase.GetPreparedStatement(CHAR_INS_CHARACTER_SEASONALQUESTSTATUS);
             stmt->setUInt32(0, GetGUIDLow());
             stmt->setUInt32(1, quest_id);
             stmt->setUInt32(2, event_id);
+            stmt->setInt64(3, int64(itr->second));
             trans->Append(stmt);
         }
     }
@@ -20097,7 +20103,7 @@ void Player::SetSeasonalQuestStatus(uint32 quest_id)
     if (!quest)
         return;
 
-    m_seasonalquests[sGameEventMgr->GetEventIdForQuest(quest)].insert(quest_id);
+    m_seasonalquests[sGameEventMgr->GetEventIdForQuest(quest)][quest_id] = time(NULL);
     m_SeasonalQuestChanged = true;
 }
 
@@ -20127,14 +20133,23 @@ void Player::ResetWeeklyQuestStatus()
     m_WeeklyQuestChanged = false;
 }
 
-void Player::ResetSeasonalQuestStatus(uint16 event_id)
+void Player::ResetSeasonalQuestStatus(uint16 event_id, time_t seasonStart)
 {
-    if (m_seasonalquests.empty() || m_seasonalquests[event_id].empty())
+    SeasonalQuestMapByEvent::iterator eventItr = m_seasonalquests.find(event_id);
+    if (eventItr == m_seasonalquests.end())
         return;
 
-    m_seasonalquests.erase(event_id);
     // DB data deleted in caller
-    m_SeasonalQuestChanged = false;
+    for (SeasonalQuestMapByQuest::iterator itr = eventItr->second.begin(); itr != eventItr->second.end();)
+    {
+        if (itr->second < seasonStart)
+            itr = eventItr->second.erase(itr);
+        else
+            ++itr;
+    }
+
+    if (eventItr->second.empty())
+        m_seasonalquests.erase(eventItr);
 }
 
 void Player::ResetMonthlyQuestStatus()

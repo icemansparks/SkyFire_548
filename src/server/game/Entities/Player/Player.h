@@ -1797,10 +1797,12 @@ public:
     bool SatisfyQuestDay(Quest const* qInfo, bool msg);
     bool SatisfyQuestWeek(Quest const* qInfo, bool msg);
     bool SatisfyQuestMonth(Quest const* qInfo, bool msg);
-    bool SatisfyQuestSeasonal(Quest const* qInfo, bool msg);
+    bool SatisfyQuestSeasonal(Quest const* qInfo, bool msg) const;
     bool GiveQuestSourceItem(Quest const* quest);
     bool TakeQuestSourceItem(uint32 questId, bool msg);
     bool GetQuestRewardStatus(uint32 quest_id) const;
+    // Rewarded and not to be taken again: for good, or for a seasonal quest until its event's next season.
+    bool IsQuestLockedByReward(uint32 quest_id) const;
     QuestStatus GetQuestStatus(uint32 quest_id) const;
     void SetQuestStatus(uint32 quest_id, QuestStatus status);
     void RemoveActiveQuest(uint32 quest_id);
@@ -1813,7 +1815,7 @@ public:
     void ResetDailyQuestStatus();
     void ResetWeeklyQuestStatus();
     void ResetMonthlyQuestStatus();
-    void ResetSeasonalQuestStatus(uint16 event_id);
+    void ResetSeasonalQuestStatus(uint16 event_id, time_t seasonStart);
 
     uint16 FindQuestSlot(uint32 quest_id) const;
     uint32 GetQuestSlotQuestId(uint16 slot) const;
@@ -3331,12 +3333,12 @@ protected:
 
     //We allow only one timed quest active at the same time. Below can then be simple value instead of set.
     typedef std::set<uint32> QuestSet;
-    typedef std::set<uint32> SeasonalQuestSet;
-    typedef UNORDERED_MAP<uint32, SeasonalQuestSet> SeasonalEventQuestMap;
+    typedef UNORDERED_MAP<uint32 /*quest id*/, time_t /*completed*/> SeasonalQuestMapByQuest;
+    typedef UNORDERED_MAP<uint32 /*event id*/, SeasonalQuestMapByQuest> SeasonalQuestMapByEvent;
     QuestSet m_timedquests;
     QuestSet m_weeklyquests;
     QuestSet m_monthlyquests;
-    SeasonalEventQuestMap m_seasonalquests;
+    SeasonalQuestMapByEvent m_seasonalquests;
 
     uint64 m_divider;
     uint32 m_ingametime;
