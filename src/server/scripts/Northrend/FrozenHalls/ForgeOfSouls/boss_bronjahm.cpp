@@ -237,7 +237,7 @@ class spell_bronjahm_magic_bane : public SpellScriptLoader
                 if (GetHitUnit()->getPowerType() != POWER_MANA)
                     return;
 
-                const int32 maxDamage = GetCaster()->GetMap()->GetSpawnMode() == 1 ? 15000 : 10000;
+                const int32 maxDamage = GetCaster()->GetMap()->IsHeroic() ? 15000 : 10000;
                 int32 newDamage = GetHitDamage();
                 newDamage += GetHitUnit()->GetMaxPower(POWER_MANA)/2;
                 newDamage = std::min<int32>(maxDamage, newDamage);
