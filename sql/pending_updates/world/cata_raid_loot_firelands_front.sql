@@ -3,6 +3,9 @@
 -- The core gives a boss one loot list per creature template and loads `difficulty_entry_1` in 25-man, `_2` in 10-man heroic and
 -- `_3` in 25-man heroic. The source keeps one list and marks each row with its raid modes, so each template gets the rows of its mode.
 -- Left out: Ironforge Rations (69981), a quest food that the source has among Beth'tilac's 10-man epics.
+-- Beth'tilac in 10-man: the source has Lord Rhyolith's Dreadfire Drape (70992) and lacks Spidersilk Spindle (68981) and Mandible of
+-- Beth'tilac (70922). Corrected here after her 25-man list; the 4.3.4 TDB agrees.
+-- Alysrazor's 10-man damage multiplier of 17.7 (125 in the other modes) is the source's.
 -- Shannox and Alysrazor had no loot list in any mode.
 -- Beth'tilac had templates for the harder modes that nothing pointed to: level 1, friendly and without flags. Linked here.
 -- Shannox, Alysrazor: no spawn, so the damage update for this raid left them out; every mode gets its source values.
@@ -23,6 +26,14 @@ SET d.`minlevel` = n.`minlevel`, d.`maxlevel` = n.`maxlevel`, d.`exp` = 3, d.`fa
     d.`unit_flags` = n.`unit_flags`, d.`unit_flags2` = n.`unit_flags2`, d.`dynamicflags` = n.`dynamicflags`, d.`VehicleId` = n.`VehicleId`,
     d.`flags_extra` = n.`flags_extra`, d.`detection_range` = n.`detection_range`, d.`HoverHeight` = n.`HoverHeight`, d.`skinloot` = n.`skinloot`
 WHERE n.`entry` IN (52498, 53691, 52530);
+
+-- The core reads auras and stand state from the addon row of the mode's own template, so each one gets the normal template's row.
+DELETE FROM `creature_template_addon` WHERE `entry` IN (53576, 53577, 53578, 53979, 54079, 54080);
+INSERT INTO `creature_template_addon` (`entry`, `path_id`, `mount`, `bytes1`, `bytes2`, `emote`, `auras`)
+SELECT d.`entry`, a.`path_id`, a.`mount`, a.`bytes1`, a.`bytes2`, a.`emote`, a.`auras` FROM `creature_template_addon` a
+JOIN `creature_template` n ON n.`entry` = a.`entry`
+JOIN `creature_template` d ON d.`entry` IN (n.`difficulty_entry_1`, n.`difficulty_entry_2`, n.`difficulty_entry_3`)
+WHERE n.`entry` IN (52498, 53691);
 
 UPDATE `creature_template` SET `InhabitType` = 3, `mechanic_immune_mask` = 617299967, `mindmg` = 510, `maxdmg` = 764, `attackpower` = 191, `dmg_multiplier` = 125 WHERE `entry` IN (53576, 53577, 53578, 54044, 54045, 54046);
 UPDATE `creature_template` SET `InhabitType` = 3, `mechanic_immune_mask` = 617299967, `mindmg` = 548, `maxdmg` = 822, `attackpower` = 205, `dmg_multiplier` = 97 WHERE `entry` IN (53979);
@@ -66,7 +77,6 @@ INSERT INTO `creature_loot_template` (`entry`, `item`, `ChanceOrQuestChance`, `l
 (52498, 71782, 0, 1, 1, 1, 1), -- Shatterskull Bonecrusher
 (52498, 71787, 0, 1, 1, 1, 1), -- Entrail Disgorger
 (52498, 70914, 0, 1, 2, 1, 1), -- Carapace of Imbibed Flame
-(52498, 70992, 0, 1, 2, 1, 1), -- Dreadfire Drape
 (52498, 71029, 0, 1, 2, 1, 1), -- Arachnaflame Treads
 (52498, 71030, 0, 1, 2, 1, 1), -- Flickering Shoulders
 (52498, 71032, 0, 1, 2, 1, 1), -- Widow's Kiss
@@ -75,6 +85,8 @@ INSERT INTO `creature_loot_template` (`entry`, `item`, `ChanceOrQuestChance`, `l
 (52498, 71775, 0, 1, 2, 1, 1), -- Smoldering Censer of Purity
 (52498, 71779, 0, 1, 2, 1, 1), -- Avool's Incendiary Shanker
 (52498, 71785, 0, 1, 2, 1, 1), -- Firethorn Mindslicer
+(52498, 68981, 0, 1, 2, 1, 1), -- Spidersilk Spindle
+(52498, 70922, 0, 1, 2, 1, 1), -- Mandible of Beth'tilac
 (53576, 69237, 50, 1, 0, 1, 2), -- Living Ember
 (53576, 69815, 80, 1, 0, 18, 66), -- Seething Cinder
 (53576, 71141, 80, 1, 0, 1, 3), -- Eternal Ember
