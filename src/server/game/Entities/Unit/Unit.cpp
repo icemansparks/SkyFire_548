@@ -6982,7 +6982,12 @@ void Unit::SetControlled(bool apply, UnitState state)
     if (apply)
     {
         if (HasUnitState(state))
-            return;
+        {
+            // A fear aura takes over from a running timed flee, which would end before the aura does
+            if (state != UNIT_STATE_FLEEING || GetMotionMaster()->GetMotionSlotType(MOTION_SLOT_CONTROLLED) != TIMED_FLEEING_MOTION_TYPE ||
+                (!HasAuraType(SPELL_AURA_MOD_FEAR) && !HasAuraType(SPELL_AURA_MOD_FEAR_2)))
+                return;
+        }
 
         AddUnitState(state);
         switch (state)
@@ -7133,32 +7138,28 @@ void Unit::SetFeared(bool apply)
 {
     if (apply)
     {
-        SetTarget(0);
-
+        // A fear aura drives the movement until it ends. Without one (a creature that flees for assistance and finds
+        // no ally) the creature runs from its attacker for the configured time.
         Unit* caster = NULL;
         Unit::AuraEffectList const& fearAuras = GetAuraEffectsByType(SPELL_AURA_MOD_FEAR);
-        if (!fearAuras.empty())
-        {
-            caster = ObjectAccessor::GetUnit(*this, fearAuras.front()->GetCasterGUID());
-            if (!caster)
-                caster = getAttackerForHelper();
-            GetMotionMaster()->MoveFleeing(caster, fearAuras.empty() ? sWorld->getIntConfig(WorldIntConfigs::CONFIG_CREATURE_FAMILY_FLEE_DELAY) : 0);             // caster == NULL processed in MoveFleeing
-        }
-
         Unit::AuraEffectList const& fearAuras2 = GetAuraEffectsByType(SPELL_AURA_MOD_FEAR_2);
-        if (!fearAuras2.empty())
-        {
-            caster = ObjectAccessor::GetUnit(*this, fearAuras2.front()->GetCasterGUID());
-            if (!caster)
-                caster = getAttackerForHelper();
-            GetMotionMaster()->MoveFleeing(caster, fearAuras2.empty() ? sWorld->getIntConfig(WorldIntConfigs::CONFIG_CREATURE_FAMILY_FLEE_DELAY) : 0);             // caster == NULL processed in MoveFleeing
-        }
+        bool const hasFearAura = !fearAuras.empty() || !fearAuras2.empty();
+        if (hasFearAura)
+            caster = ObjectAccessor::GetUnit(*this, (fearAuras2.empty() ? fearAuras : fearAuras2).front()->GetCasterGUID());
+        if (!caster)
+            caster = getAttackerForHelper();
+        // A timed flee interrupted by a stun or root goes on with its remaining time
+        if (hasFearAura || GetMotionMaster()->GetMotionSlotType(MOTION_SLOT_CONTROLLED) != TIMED_FLEEING_MOTION_TYPE)
+            GetMotionMaster()->MoveFleeing(caster, hasFearAura ? 0 : sWorld->getIntConfig(WorldIntConfigs::CONFIG_CREATURE_FAMILY_FLEE_DELAY));             // caster == NULL processed in MoveFleeing
+
+        SetTarget(0);                                       // last: a replaced timed flee targets its victim again
     }
     else
     {
         if (IsAlive())
         {
-            if (GetMotionMaster()->GetCurrentMovementGeneratorType() == FLEEING_MOTION_TYPE)
+            MovementGeneratorType const movement = GetMotionMaster()->GetCurrentMovementGeneratorType();
+            if (movement == FLEEING_MOTION_TYPE || movement == TIMED_FLEEING_MOTION_TYPE)
                 GetMotionMaster()->MovementExpired();
             if (GetVictim())
                 SetTarget(GetVictim()->GetGUID());
