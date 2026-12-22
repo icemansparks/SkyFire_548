@@ -188,9 +188,9 @@ enum UlduarGameObjects
     GO_HODIR_CHEST_HERO                     = 194308,
     GO_HODIR_CHEST                          = 194307,
 
-    // Thorim
-    GO_THORIM_CHEST_HERO                    = 194315,
-    GO_THORIM_CHEST                         = 194314,
+    // Thorim (hard mode has its own caches: 194313 and 194315)
+    GO_THORIM_CHEST_HERO                    = 194314,
+    GO_THORIM_CHEST                         = 194312,
 
     // Vezax
     GO_VEZAX_DOOR                           = 194750,
@@ -302,6 +302,19 @@ enum UlduarData
     DATA_UNIVERSE_GLOBE,
     DATA_ALGALON_TRAPDOOR,
     DATA_BRANN_BRONZEBEARD_ALG,
+
+    // Boss chests
+    DATA_CHEST_OPENED,
+};
+
+// Saved as a bit mask in the instance data
+enum UlduarChests
+{
+    CHEST_KOLOGARN              = 0x01,
+    CHEST_HODIR                 = 0x02,
+    CHEST_HODIR_RARE            = 0x04,
+    CHEST_THORIM                = 0x08,
+    CHEST_ALGALON               = 0x10,
 };
 
 enum UlduarWorldStates
