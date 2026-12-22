@@ -288,6 +288,8 @@ class npc_sikthik_amber_weaver : public CreatureScript
             void EnterCombat(Unit* /*who*/) OVERRIDE
             {
                 me->InterruptNonMeleeSpells(true);
+                // The visual is an endless channel: started in combat it blocks every other cast
+                visualTimer = 0;
             }
 
             void UpdateAI(uint32 diff) OVERRIDE
@@ -431,11 +433,10 @@ class npc_sap_spray : public CreatureScript
                 {
                     activated = true;
 
+                    // One spray has no puddle on its floor, it still sprays
+                    me->CastSpell(me, SPELL_SAP_SPRAY, false);
                     if (Creature* puddle = GetClosestCreatureWithEntry(me, NPC_SAP_PUDDLE_2, 20.0f, true))
-                    {
-                        me->CastSpell(me, SPELL_SAP_SPRAY, false);
                         puddle->CastSpell(me, SPELL_SAP_PUDDLE, false);
-                    }
                 }
             }
         };
@@ -814,16 +815,17 @@ class npc_niuzao_shado_pan_prisoner : public CreatureScript
 
             void SpellHit(Unit* caster, SpellInfo const* spell) OVERRIDE
             {
-                if (spell->Id == SPELL_INTERACT)
+                // The core does not check the flag on a click, so a second click still arrives here
+                if (spell->Id == SPELL_INTERACT && me->HasFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_SPELLCLICK))
                 {
                     me->AddUnitMovementFlag(MOVEMENTFLAG_WALKING);
                     Player * player = caster->ToPlayer();
                     GameObject * cage = me->FindNearestGameObject(GO_MANTID_CAGE, 5.0f);
                     if (player && cage)
                     {
-                        // One credit per prisoner: it stays clickable until it despawns otherwise
+                        // One credit per prisoner for the whole group: 15 prisoners stand here and the quest needs 12
                         me->RemoveFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_SPELLCLICK);
-                        player->KilledMonsterCredit(NPC_PRISONER, me->GetGUID());
+                        player->RewardPlayerAndGroupAtEvent(NPC_PRISONER, me);
                         cage->UseDoorOrButton(DAY);
                         exitTimer = 2000;
                     }
