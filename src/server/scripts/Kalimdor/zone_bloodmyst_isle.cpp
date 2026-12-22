@@ -113,7 +113,8 @@ public:
                 break;
             case GOSSIP_ACTION_INFO_DEF+6:
                 player->CLOSE_GOSSIP_MENU();
-                player->TalkedToCreature(C_SUNHAWK_TRIGGER, creature->GetGUID());
+                // no guid: with one, the credit goes to the agent's own entry instead of the trigger's
+                player->KilledMonsterCredit(C_SUNHAWK_TRIGGER);
                 break;
         }
         return true;
