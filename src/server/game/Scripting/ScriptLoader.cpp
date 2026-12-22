@@ -641,6 +641,7 @@ void AddSC_instance_stormstout_brewery();
 void AddSC_stormstout_brewery();
 // Siege of Niuzao Temple
 void AddSC_instance_siege_of_niuzao_temple();
+void AddSC_boss_vizier_jinbak();
 // Valley of the four Winds
 void AddSC_valley_of_the_four_winds();
 
@@ -1368,6 +1369,7 @@ void AddPandariaScripts()
     AddSC_stormstout_brewery();
     // Siege of Niuzao Temple
     AddSC_instance_siege_of_niuzao_temple();
+    AddSC_boss_vizier_jinbak();
     // Valley of the four Winds
     AddSC_valley_of_the_four_winds();
 #endif

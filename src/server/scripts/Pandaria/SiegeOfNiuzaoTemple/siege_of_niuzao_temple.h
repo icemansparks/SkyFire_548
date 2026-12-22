@@ -31,4 +31,14 @@ enum Bosses
     TOTAL_ENCOUNTERS
 };
 
+enum Creatures
+{
+    NPC_JINBAK          = 61567
+};
+
+enum GameObjectIds
+{
+    GO_HARDENED_RESIN   = 213174 // after Jin'bak
+};
+
 #endif // SIEGE_OF_NIUZAO_TEMPLE_H_

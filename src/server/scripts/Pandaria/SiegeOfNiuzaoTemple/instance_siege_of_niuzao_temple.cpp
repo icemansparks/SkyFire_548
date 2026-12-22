@@ -20,6 +20,7 @@
 #include "ScriptMgr.h"
 #include "InstanceScript.h"
 #include "siege_of_niuzao_temple.h"
+#include "siege_of_niuzao_temple_save_data.h"
 
 class instance_siege_of_niuzao_temple : public InstanceMapScript
 {
@@ -31,17 +32,52 @@ class instance_siege_of_niuzao_temple : public InstanceMapScript
             instance_siege_of_niuzao_temple_InstanceScript(Map* map) : InstanceScript(map)
             {
                 SetBossNumber(TOTAL_ENCOUNTERS);
+                jinbakDoorGUID = 0;
+            }
+
+            void OnGameObjectCreate(GameObject* go) OVERRIDE
+            {
+                switch (go->GetEntry())
+                {
+                    case GO_HARDENED_RESIN:
+                        jinbakDoorGUID = go->GetGUID();
+
+                        // SetBossState can't reach the object when it loads after the save data.
+                        if (GetBossState(BOSS_JINBAK) == DONE)
+                            go->RemoveFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_NOT_SELECTABLE);
+                        break;
+                    default:
+                        break;
+                }
+            }
+
+            bool SetBossState(uint32 type, EncounterState state) OVERRIDE
+            {
+                if (!InstanceScript::SetBossState(type, state))
+                    return false;
+
+                switch (type)
+                {
+                    case BOSS_JINBAK:
+                        if (state == DONE)
+                            if (GameObject* go = instance->GetGameObject(jinbakDoorGUID))
+                                go->RemoveFlag(GAMEOBJECT_FIELD_FLAGS, GO_FLAG_NOT_SELECTABLE);
+                        break;
+                    default:
+                        break;
+                }
+
+                return true;
             }
 
             std::string GetSaveData() OVERRIDE
             {
                 OUT_SAVE_INST_DATA;
 
-                std::ostringstream saveStream;
-                saveStream << "N T " << GetBossSaveData();
+                std::string saveData = SiegeOfNiuzaoTempleSaveData::Write(GetBossSaveData());
 
                 OUT_SAVE_INST_DATA_COMPLETE;
-                return saveStream.str();
+                return saveData;
             }
 
             void Load(char const* str) OVERRIDE
@@ -54,27 +90,21 @@ class instance_siege_of_niuzao_temple : public InstanceMapScript
 
                 OUT_LOAD_INST_DATA(str);
 
-                char dataHead1, dataHead2;
-
-                std::istringstream loadStream(str);
-                loadStream >> dataHead1 >> dataHead2;
-
-                if (dataHead1 == 'N' && dataHead2 == 'T')
+                std::array<uint32, TOTAL_ENCOUNTERS> states;
+                if (!SiegeOfNiuzaoTempleSaveData::Read(str, states))
                 {
-                    for (uint32 i = 0; i < TOTAL_ENCOUNTERS; ++i)
-                    {
-                        uint32 tmpState;
-                        loadStream >> tmpState;
-                        if (tmpState == IN_PROGRESS || tmpState > SPECIAL)
-                            tmpState = NOT_STARTED;
-                        SetBossState(i, EncounterState(tmpState));
-                    }
-                }
-                else
                     OUT_LOAD_INST_DATA_FAIL;
+                    return;
+                }
+
+                for (uint32 i = 0; i < TOTAL_ENCOUNTERS; ++i)
+                    SetBossState(i, EncounterState(states[i]));
 
                 OUT_LOAD_INST_DATA_COMPLETE;
             }
+
+        private:
+            uint64 jinbakDoorGUID;
         };
 
         InstanceScript* GetInstanceScript(InstanceMap* map) const OVERRIDE
