@@ -25,46 +25,6 @@
 #include "SpellMgr.h"
 #include "Vehicle.h"
 
-class SkyFireStringTextBuilder
-{
-public:
-    SkyFireStringTextBuilder(WorldObject* obj, ChatMsg msgtype, int32 id, Language language, uint64 targetGUID)
-        : _source(obj), _msgType(msgtype), _textId(id), _language(language), _targetGUID(targetGUID)
-    {
-    }
-
-    size_t operator()(WorldPacket* data, LocaleConstant locale) const
-    {
-        std::string text = sObjectMgr->GetSkyFireString(_textId, locale);
-        std::string localizedName = _source->GetNameForLocaleIdx(locale);
-
-        *data << uint8(_msgType);
-        *data << uint32(_language);
-        *data << uint64(_source->GetGUID());
-        *data << uint32(1);                                      // 2.1.0
-        *data << uint32(localizedName.size() + 1);
-        *data << localizedName;
-        size_t whisperGUIDpos = data->wpos();
-        *data << uint64(_targetGUID);                           // Unit Target
-        if (_targetGUID && !IS_PLAYER_GUID(_targetGUID))
-        {
-            *data << uint32(1);                                  // target name length
-            *data << uint8(0);                                   // target name
-        }
-        *data << uint32(text.length() + 1);
-        *data << text;
-        *data << uint8(0);                                       // ChatTag
-
-        return whisperGUIDpos;
-    }
-
-    WorldObject* _source;
-    ChatMsg _msgType;
-    int32 _textId;
-    Language _language;
-    uint64 _targetGUID;
-};
-
 SmartScript::SmartScript() : go(NULL), me(NULL), trigger(NULL), mScriptType(SMART_SCRIPT_TYPE_CREATURE), mEventPhase(0),
 mPathId(0), mTextTimer(0), mLastTextID(0), mTalkerEntry(0), mUseTextTimer(false),
 mTemplate(SMARTAI_TEMPLATE_BASIC), meOrigGUID(0), goOrigGUID(0), mLastInvoker(0)
@@ -746,10 +706,7 @@ void SmartScript::ProcessAction(SmartScriptHolder& e, Unit* unit, uint32 var0, u
 
             me->DoFleeToGetAssistance();
             if (e.action.flee.withEmote)
-            {
-                SkyFireStringTextBuilder builder(me, ChatMsg::CHAT_MSG_MONSTER_EMOTE, LANG_FLEE, Language::LANG_UNIVERSAL, 0);
-                sCreatureTextMgr->SendChatPacket(me, builder, ChatMsg::CHAT_MSG_MONSTER_EMOTE);
-            }
+                me->MonsterTextEmote(LANG_FLEE, NULL);
             SF_LOG_DEBUG("scripts.ai", "SmartScript::ProcessAction:: SMART_ACTION_FLEE_FOR_ASSIST: Creature %u DoFleeToGetAssistance", me->GetGUIDLow());
             break;
         }
@@ -984,10 +941,7 @@ void SmartScript::ProcessAction(SmartScriptHolder& e, Unit* unit, uint32 var0, u
             {
                 me->CallForHelp((float)e.action.callHelp.range);
                 if (e.action.callHelp.withEmote)
-                {
-                    SkyFireStringTextBuilder builder(me, ChatMsg::CHAT_MSG_MONSTER_EMOTE, LANG_CALL_FOR_HELP, Language::LANG_UNIVERSAL, 0);
-                    sCreatureTextMgr->SendChatPacket(me, builder, ChatMsg::CHAT_MSG_MONSTER_EMOTE);
-                }
+                    me->MonsterTextEmote(LANG_CALL_FOR_HELP, NULL);
                 SF_LOG_DEBUG("scripts.ai", "SmartScript::ProcessAction: SMART_ACTION_CALL_FOR_HELP: Creature %u", me->GetGUIDLow());
             }
             break;
