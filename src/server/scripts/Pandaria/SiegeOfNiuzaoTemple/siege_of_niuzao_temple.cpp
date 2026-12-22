@@ -22,6 +22,8 @@
 #include "CombatAI.h"
 #include "SpellScript.h"
 #include "SpellAuraEffects.h"
+#include "GameObject.h"
+#include "Player.h"
 
 // Sik'Thik Vanguard - 61434
 class npc_sikthik_vanguard : public CreatureScript
@@ -672,6 +674,208 @@ class npc_mantid_soldier_catapult : public CreatureScript
         }
 };
 
+// Sik'Thik Engineer - 62632
+class npc_sikthik_engineer : public CreatureScript
+{
+    enum Spells
+    {
+        SPELL_BURNING_PITCH             = 122259,
+        SPELL_CRYSTALLIZE               = 122244,
+        SPELL_CRYSTALLIZED_PITCH        = 122246
+    };
+
+    public:
+        npc_sikthik_engineer() : CreatureScript("npc_sikthik_engineer") { }
+
+        struct npc_sikthik_engineerAI : public ScriptedAI
+        {
+            npc_sikthik_engineerAI(Creature* creature) : ScriptedAI(creature) { }
+
+            void Reset() OVERRIDE
+            {
+                pitchTimer = urand(1000, 2000);
+                crystallizeTimer = 4000;
+            }
+
+            void SpellHitTarget(Unit* target, SpellInfo const* spell) OVERRIDE
+            {
+                if (spell->Id == SPELL_CRYSTALLIZE && target->HasAura(SPELL_BURNING_PITCH))
+                    DoCast(target, SPELL_CRYSTALLIZED_PITCH, true);
+            }
+
+            void UpdateAI(uint32 diff) OVERRIDE
+            {
+                if (!UpdateVictim())
+                    return;
+
+                if (me->HasUnitState(UNIT_STATE_CASTING))
+                    return;
+
+                if (pitchTimer <= diff)
+                {
+                    DoCast(me, SPELL_BURNING_PITCH, false);
+                    pitchTimer = urand(4000, 5000);
+                    crystallizeTimer = 1000;
+                } else pitchTimer -= diff;
+
+                if (crystallizeTimer <= diff)
+                {
+                    DoCast(me, SPELL_CRYSTALLIZE, false);
+                    crystallizeTimer = 10000;
+                } else crystallizeTimer -= diff;
+
+                DoMeleeAttackIfReady();
+            }
+
+        private:
+            uint32 pitchTimer;
+            uint32 crystallizeTimer;
+        };
+
+        CreatureAI* GetAI(Creature* creature) const OVERRIDE
+        {
+            return new npc_sikthik_engineerAI(creature);
+        }
+};
+
+// Sik'Thik Builder - 62633
+class npc_sikthik_builder : public CreatureScript
+{
+    enum Spells
+    {
+        SPELL_HURL_BRICK        = 121762
+    };
+
+    public:
+        npc_sikthik_builder() : CreatureScript("npc_sikthik_builder") { }
+
+        struct npc_sikthik_builderAI : public ScriptedAI
+        {
+            npc_sikthik_builderAI(Creature* creature) : ScriptedAI(creature) { }
+
+            void Reset() OVERRIDE
+            {
+                brixTimer = urand(1000, 2000);
+            }
+
+            void UpdateAI(uint32 diff) OVERRIDE
+            {
+                if (!UpdateVictim())
+                    return;
+
+                if (me->HasUnitState(UNIT_STATE_CASTING))
+                    return;
+
+                if (brixTimer <= diff)
+                {
+                    DoCastVictim(SPELL_HURL_BRICK, false);
+                    brixTimer = 500;
+                } else brixTimer -= diff;
+
+                DoMeleeAttackIfReady();
+            }
+
+        private:
+            uint32 brixTimer;
+        };
+
+        CreatureAI* GetAI(Creature* creature) const OVERRIDE
+        {
+            return new npc_sikthik_builderAI(creature);
+        }
+};
+
+// Quest: Somewhere Inside
+enum eSomewhereInside
+{
+    GO_MANTID_CAGE          = 213935,
+    NPC_PRISONER            = 64520,
+    SPELL_INTERACT          = 125993,
+    SPELL_STEALTH           = 86603
+};
+
+// Shado Pan Prisoner - 64520
+class npc_niuzao_shado_pan_prisoner : public CreatureScript
+{
+    public:
+        npc_niuzao_shado_pan_prisoner() : CreatureScript("npc_niuzao_shado_pan_prisoner") { }
+
+        struct npc_niuzao_shado_pan_prisonerAI : public ScriptedAI
+        {
+            npc_niuzao_shado_pan_prisonerAI(Creature* creature) : ScriptedAI(creature) { }
+
+            void Reset() OVERRIDE
+            {
+                me->SetReactState(REACT_PASSIVE);
+                me->SetFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_SPELLCLICK);
+                stealthTimer = 0;
+                exitTimer = 0;
+            }
+
+            void SpellHit(Unit* caster, SpellInfo const* spell) OVERRIDE
+            {
+                if (spell->Id == SPELL_INTERACT)
+                {
+                    me->AddUnitMovementFlag(MOVEMENTFLAG_WALKING);
+                    Player * player = caster->ToPlayer();
+                    GameObject * cage = me->FindNearestGameObject(GO_MANTID_CAGE, 5.0f);
+                    if (player && cage)
+                    {
+                        // One credit per prisoner: it stays clickable until it despawns otherwise
+                        me->RemoveFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_SPELLCLICK);
+                        player->KilledMonsterCredit(NPC_PRISONER, me->GetGUID());
+                        cage->UseDoorOrButton(DAY);
+                        exitTimer = 2000;
+                    }
+                }
+            }
+
+            void MovementInform(uint32 type, uint32 pointId) OVERRIDE
+            {
+                if (type != POINT_MOTION_TYPE)
+                    return;
+
+                if (pointId == 1)
+                    stealthTimer = 1000;
+            }
+
+            void UpdateAI(uint32 diff) OVERRIDE
+            {
+                if (exitTimer)
+                {
+                    if (exitTimer <= diff)
+                    {
+                        exitTimer = 0;
+                        Position pos;
+                        me->GetNearPosition(pos, 3.0f, 0.0f);
+                        me->GetMotionMaster()->MovePoint(1, pos);
+                    } else exitTimer -= diff;
+                }
+
+                if (stealthTimer)
+                {
+                    if (stealthTimer <= diff)
+                    {
+                        stealthTimer = 0;
+                        DoCast(me, SPELL_STEALTH, true);
+                        Position pos;
+                        me->GetNearPosition(pos, 20.0f, 0.0f);
+                        me->GetMotionMaster()->MovePoint(2, pos);
+                        me->DespawnOrUnsummon(3000);
+                    } else stealthTimer -= diff;
+                }
+            }
+        private:
+            uint32 exitTimer;
+            uint32 stealthTimer;
+        };
+
+        CreatureAI* GetAI(Creature* creature) const OVERRIDE
+        {
+            return new npc_niuzao_shado_pan_prisonerAI(creature);
+        }
+};
+
 void AddSC_siege_of_niuzao_temple()
 {
     new npc_sikthik_vanguard();
@@ -684,4 +888,7 @@ void AddSC_siege_of_niuzao_temple()
     new npc_sap_spray();
     new npc_mantid_catapult();
     new npc_mantid_soldier_catapult();
+    new npc_sikthik_engineer();
+    new npc_sikthik_builder();
+    new npc_niuzao_shado_pan_prisoner();
 }
