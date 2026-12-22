@@ -16,7 +16,7 @@
 */
 
 // Ported from the Pandaria 5.4.8 Project (alexkulya) and adapted to SkyFire's script API.
-// The helpers of the Commander Vo'jak event: Li and Lo Chu carrying tar kegs, the kegs, the tar puddles
+// The helpers of the Commander Vo'jak event: Li and Lo Chu carrying tar kegs, the kegs, the tar puddles, the Amberwing
 // and their spell scripts. Yang Ironclaw, the waves and Vo'jak himself are in boss_commander_vojak.cpp.
 
 #include "ScriptMgr.h"
@@ -473,7 +473,146 @@ class npc_sap_puddle_vojak : public CreatureScript
         }
 };
 
-// The tar never lands on the helpers and their props.
+// 61699. Yang Ironclaw calls it at the first three waves: it flies to the platform, bombs it for ten seconds and
+// leaves. Players can attack it only while it bombs.
+class npc_sikthik_amberwing : public CreatureScript
+{
+    enum
+    {
+        SPELL_GREEN_WINGS           = 126316,
+        SPELL_BOMBARD               = 120199,
+
+        EVENT_BOMBARDMENT           = 1,
+        EVENT_MOVE,
+
+        POINT_APPROACH              = 0,
+        POINT_BOMBING,
+        POINT_WAY_OUT
+    };
+
+    public:
+        npc_sikthik_amberwing() : CreatureScript("npc_sikthik_amberwing") { }
+
+        struct npc_sikthik_amberwingAI : public ScriptedAI
+        {
+            npc_sikthik_amberwingAI(Creature* creature) : ScriptedAI(creature) { nextPoint = POINT_APPROACH; }
+
+            void InitializeAI() OVERRIDE
+            {
+                me->SetCanFly(true);
+                me->SetDisableGravity(true);
+                DoCast(me, SPELL_GREEN_WINGS, true);
+                SetCombatMovement(false);
+                SetAttackable(false);
+            }
+
+            void SetAttackable(bool on)
+            {
+                me->ApplyModFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NON_ATTACKABLE | UNIT_FLAG_IMMUNE_TO_PC, !on);
+                me->SetReactState(on ? REACT_AGGRESSIVE : REACT_PASSIVE);
+            }
+
+            void FlyToNextPoint()
+            {
+                // Creatures never get the flying movement flag, so their splines use the run speed in the air too.
+                // Set per leg, because an aura that changes the speed resets it to the template's.
+                me->SetSpeed(MOVE_RUN, 5.5f, true);
+
+                float x, y, z;
+                me->GetRandomPoint(amberwingPath[nextPoint], 2.0f, x, y, z);
+                me->GetMotionMaster()->MovePoint(nextPoint, x, y, amberwingPath[nextPoint].GetPositionZ());
+            }
+
+            void DoAction(int32 actionId) OVERRIDE
+            {
+                // On its way already when the last run is not over yet
+                if (actionId == ACTION_BOMBARDMENT && nextPoint == POINT_APPROACH)
+                    FlyToNextPoint();
+            }
+
+            void MovementInform(uint32 type, uint32 pointId) OVERRIDE
+            {
+                if (type != POINT_MOTION_TYPE)
+                    return;
+
+                switch (pointId)
+                {
+                    case POINT_APPROACH:
+                        nextPoint = POINT_BOMBING;
+                        events.ScheduleEvent(EVENT_MOVE, 200);
+                        break;
+                    case POINT_BOMBING:
+                        nextPoint = POINT_WAY_OUT;
+                        SetAttackable(true);
+                        events.ScheduleEvent(EVENT_BOMBARDMENT, 500);
+                        events.ScheduleEvent(EVENT_MOVE, 10 * IN_MILLISECONDS);
+                        break;
+                    case POINT_WAY_OUT:
+                        nextPoint = POINT_APPROACH;
+                        me->NearTeleportTo(AmberwingHomePos.GetPositionX(), AmberwingHomePos.GetPositionY(), AmberwingHomePos.GetPositionZ(), AmberwingHomePos.GetOrientation());
+                        break;
+                    default:
+                        break;
+                }
+            }
+
+            // Its hits come from Bombard alone, and it never leaves the run to chase or evade.
+            void EnterEvadeMode() OVERRIDE { }
+
+            void UpdateAI(uint32 diff) OVERRIDE
+            {
+                events.Update(diff);
+
+                while (uint32 eventId = events.ExecuteEvent())
+                {
+                    switch (eventId)
+                    {
+                        case EVENT_BOMBARDMENT:
+                        {
+                            // It never builds threat, so the target comes from the players in range.
+                            std::list<Player*> players;
+                            Map::PlayerList const& playerList = me->GetMap()->GetPlayers();
+                            for (auto itr = playerList.begin(); itr != playerList.end(); ++itr)
+                                if (Player* player = itr->GetSource())
+                                    if (player->IsAlive() && !player->IsGameMaster() && me->IsWithinDistInMap(player, 80.0f))
+                                        players.push_back(player);
+
+                            if (!players.empty())
+                                me->CastSpell(Skyfire::Containers::SelectRandomContainerElement(players), SPELL_BOMBARD, false);
+
+                            events.ScheduleEvent(EVENT_BOMBARDMENT, urand(1500, 3000));
+                            break;
+                        }
+                        case EVENT_MOVE:
+                            events.CancelEvent(EVENT_BOMBARDMENT);
+                            if (nextPoint == POINT_WAY_OUT)
+                            {
+                                SetAttackable(false);
+                                // Players must not stay in combat with it while it is away
+                                me->CombatStop(true);
+                                me->DeleteThreatList();
+                                me->getHostileRefManager().deleteReferences();
+                            }
+                            FlyToNextPoint();
+                            break;
+                        default:
+                            break;
+                    }
+                }
+            }
+
+        private:
+            EventMap events;
+            uint8 nextPoint;
+        };
+
+        CreatureAI* GetAI(Creature* creature) const OVERRIDE
+        {
+            return new npc_sikthik_amberwingAI(creature);
+        }
+};
+
+// Neither the tar nor the bombs and blasts hit the helpers and their props.
 class VojakHelperPredicate
 {
     public:
@@ -522,13 +661,78 @@ class spell_vojak_caustic_tar : public SpellScriptLoader
         }
 };
 
+// 120200
+class spell_amberwing_bombard : public SpellScriptLoader
+{
+    public:
+        spell_amberwing_bombard() : SpellScriptLoader("spell_amberwing_bombard") { }
+
+        class spell_amberwing_bombard_SpellScript : public SpellScript
+        {
+            PrepareSpellScript(spell_amberwing_bombard_SpellScript);
+
+            void FilterTargets(std::list<WorldObject*>& targets)
+            {
+                targets.remove_if(VojakHelperPredicate());
+            }
+
+            // Effect 0 hits the players already; this one is for the mantid in the blast
+            void FilterCreatures(std::list<WorldObject*>& targets)
+            {
+                targets.remove_if([](WorldObject* target) { return target->GetTypeId() == TypeID::TYPEID_PLAYER; });
+                FilterTargets(targets);
+            }
+
+            void Register() OVERRIDE
+            {
+                OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(spell_amberwing_bombard_SpellScript::FilterTargets, EFFECT_0, TARGET_UNIT_DEST_AREA_ENEMY);
+                OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(spell_amberwing_bombard_SpellScript::FilterCreatures, EFFECT_1, TARGET_UNIT_DEST_AREA_ENTRY);
+            }
+        };
+
+        SpellScript* GetSpellScript() const OVERRIDE
+        {
+            return new spell_amberwing_bombard_SpellScript();
+        }
+};
+
+// 121982, the explosives of the Demolishers
+class spell_vojak_unstable_blast : public SpellScriptLoader
+{
+    public:
+        spell_vojak_unstable_blast() : SpellScriptLoader("spell_vojak_unstable_blast") { }
+
+        class spell_vojak_unstable_blast_SpellScript : public SpellScript
+        {
+            PrepareSpellScript(spell_vojak_unstable_blast_SpellScript);
+
+            void FilterTargets(std::list<WorldObject*>& targets)
+            {
+                targets.remove_if(VojakHelperPredicate());
+            }
+
+            void Register() OVERRIDE
+            {
+                OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(spell_vojak_unstable_blast_SpellScript::FilterTargets, EFFECT_0, TARGET_UNIT_SRC_AREA_ENTRY);
+            }
+        };
+
+        SpellScript* GetSpellScript() const OVERRIDE
+        {
+            return new spell_vojak_unstable_blast_SpellScript();
+        }
+};
+
 void AddSC_vojak_support()
 {
     new npc_chu_helper();
     new npc_mantid_tar_keg();
     new npc_sap_puddle_vojak();
+    new npc_sikthik_amberwing();
 
     new spell_grab_barrel();
     new spell_barrel_assignment();
     new spell_vojak_caustic_tar();
+    new spell_amberwing_bombard();
+    new spell_vojak_unstable_blast();
 }

@@ -41,6 +41,7 @@ enum Creatures
     // Commander Vo'jak event
     NPC_INVISIBLE_STALKER   = 57478,
     NPC_SIKTHIK_DEMOLISHER  = 61670,
+    NPC_AMBERWING           = 61699,
     NPC_SIKTHIK_WARRIOR     = 61701,
     NPC_LI_CHU              = 61812,
     NPC_MANTID_TAR_KEG      = 61817,
@@ -62,7 +63,8 @@ enum GameObjectIds
 enum VojakActions
 {
     ACTION_ENGAGE_COMBAT    = 1,
-    ACTION_RESET_COMBAT     = 2
+    ACTION_RESET_COMBAT     = 2,
+    ACTION_BOMBARDMENT      = 3
 };
 
 #endif // SIEGE_OF_NIUZAO_TEMPLE_H_

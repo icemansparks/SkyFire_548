@@ -30,4 +30,7 @@ void ResetVojakHelpers(Creature* yang);
 void FinishVojakHelpers(Creature* yang);
 void SendVojakHelpersToGate(Creature* yang);
 
+// The Amberwing's place away from the fight, where it arrives and where it waits between two runs
+Position const AmberwingHomePos = { 1639.88f, 5402.80f, 171.47f, 3.08f };
+
 #endif // VOJAK_SUPPORT_H_

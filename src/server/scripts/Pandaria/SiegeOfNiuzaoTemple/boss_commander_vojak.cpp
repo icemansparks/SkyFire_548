@@ -65,8 +65,7 @@ enum Yells
     SAY_WAVE_TWO                = 12,
     SAY_WAVE_THREE              = 14,
     EMOTE_WAVE_FOUR,
-    EMOTE_BOMBARD,
-    SAY_AMBERWING,
+    SAY_AMBERWING               = 17, // 16 repeats SAY_AGGRO_3
     SAY_OUTRO_1,
     SAY_OUTRO_2,
     SAY_GATE_1,
@@ -182,6 +181,7 @@ class npc_yang_ironclaw : public CreatureScript
             {
                 bombCnt = 0;
                 vojakGUID = 0;
+                amberwingGUID = 0;
                 encounterInProgress = false;
             }
 
@@ -301,6 +301,16 @@ class npc_yang_ironclaw : public CreatureScript
                 return Creature::GetCreature(*me, vojakGUID);
             }
 
+            void CallAmberwing()
+            {
+                if (Creature* amberwing = Creature::GetCreature(*me, amberwingGUID))
+                    if (amberwing->IsAlive())
+                    {
+                        amberwing->AI()->DoAction(ACTION_BOMBARDMENT);
+                        talks.ScheduleEvent(SAY_AMBERWING, 3000);
+                    }
+            }
+
             void DelayedTalk(Creature* speaker, uint8 id, uint32 timer)
             {
                 if (!speaker)
@@ -392,6 +402,9 @@ class npc_yang_ironclaw : public CreatureScript
                             talks.ScheduleEvent(SAY_WAVE_ONE, 6000);
                             EntryCheckPredicate pred(NPC_SIKTHIK_SWARMER);
                             summons.DoAction((ACTION_ENGAGE_COMBAT << WAVE_ONE), pred);
+                            if (Creature* amberwing = me->SummonCreature(NPC_AMBERWING, AmberwingHomePos))
+                                amberwingGUID = amberwing->GetGUID();
+                            CallAmberwing();
                             break;
                         }
                         case EVENT_CALL_SECOND_WAVE: // Demolishers
@@ -400,6 +413,7 @@ class npc_yang_ironclaw : public CreatureScript
                             talks.ScheduleEvent(SAY_WAVE_TWO, 5000);
                             EntryCheckPredicate pred(NPC_SIKTHIK_DEMOLISHER);
                             summons.DoAction((ACTION_ENGAGE_COMBAT << WAVE_TWO), pred);
+                            CallAmberwing();
                             break;
                         }
                         case EVENT_CALL_THIRD_WAVE: // Swarmers + Warrior
@@ -410,6 +424,7 @@ class npc_yang_ironclaw : public CreatureScript
                             EntryCheckPredicate pred2(NPC_SIKTHIK_SWARMER);
                             summons.DoAction((ACTION_ENGAGE_COMBAT << WAVE_THREE), pred);
                             summons.DoAction((ACTION_ENGAGE_COMBAT << WAVE_THREE), pred2);
+                            CallAmberwing();
                             break;
                         }
                         case EVENT_CALL_FOURTH_WAVE: // Demolishers + Warrior
@@ -420,6 +435,7 @@ class npc_yang_ironclaw : public CreatureScript
                             EntryCheckPredicate pred2(NPC_SIKTHIK_DEMOLISHER);
                             summons.DoAction((ACTION_ENGAGE_COMBAT << WAVE_FOUR), pred);
                             summons.DoAction((ACTION_ENGAGE_COMBAT << WAVE_FOUR), pred2);
+                            summons.DespawnEntry(NPC_AMBERWING);
                             break;
                         }
                         case EVENT_CALL_BOSS: // Vo'Jak
@@ -486,6 +502,7 @@ class npc_yang_ironclaw : public CreatureScript
             SummonList summons;
             InstanceScript* instance;
             uint64 vojakGUID;
+            uint64 amberwingGUID;
             bool encounterInProgress;
         };
 

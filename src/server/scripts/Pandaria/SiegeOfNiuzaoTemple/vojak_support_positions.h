@@ -29,6 +29,15 @@ static Position const kegPoolPositions[2] =
     { 1548.154f, 5287.516f, 184.74574f, 4.749f }
 };
 
+// The Amberwing's run over the platform: approach, bombing position, way out
+static uint8 const amberwingPathLength = 3;
+static Position const amberwingPath[amberwingPathLength] =
+{
+    { 1518.50f, 5418.21f, 195.18f, 3.26f },
+    { 1528.25f, 5317.22f, 189.86f, 4.82f },
+    { 1615.87f, 5261.91f, 218.84f, 5.80f }
+};
+
 // The helpers' way from the platform to the gate after the kill
 static uint8 const loChuPathLength = 26;
 static Position const loChuPath[loChuPathLength] =
