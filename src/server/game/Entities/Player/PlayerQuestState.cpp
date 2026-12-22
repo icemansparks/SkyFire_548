@@ -1278,6 +1278,10 @@ bool Player::SatisfyQuestNextChain(Quest const* qInfo, bool msg)
     if (!nextQuest)
         return true;
 
+    // a repeatable quest can be taken again after its follow-up
+    if (qInfo->IsRepeatable())
+        return true;
+
     // next quest in chain already started or completed
     if (GetQuestStatus(nextQuest) != QUEST_STATUS_NONE) // GetQuestStatus returns QUEST_STATUS_COMPLETED for rewarded quests
     {
