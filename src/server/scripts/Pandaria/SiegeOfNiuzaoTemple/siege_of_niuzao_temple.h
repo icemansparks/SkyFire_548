@@ -46,6 +46,7 @@ enum Creatures
     NPC_MANTID_TAR_KEG      = 61817,
     NPC_BARREL_TARGET       = 62684,
     NPC_LO_CHU              = 62794,
+    NPC_DEAD_WARDEN         = 62795,
     NPC_SIKTHIK_SWARMER     = 63106,
     NPC_BREACHING_CHARGE    = 65168
 };

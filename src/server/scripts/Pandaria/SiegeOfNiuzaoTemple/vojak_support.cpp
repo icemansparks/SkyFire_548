@@ -104,7 +104,11 @@ void FinishVojakHelpers(Creature* yang)
         if (keg->IsAlive())
             keg->DespawnOrUnsummon();
         else
-            keg->SetRespawnTime(DAY); // used up shortly before, its respawn is already running
+        {
+            // Used up shortly before: its respawn is already running and saved
+            keg->SetRespawnTime(DAY);
+            keg->SaveRespawnTime();
+        }
     }
 }
 
@@ -378,8 +382,12 @@ class npc_mantid_tar_keg : public CreatureScript
                 DoCast(me, SPELL_KEG_INACTIVE, true);
             }
 
-            void OnSpellClick(Unit* /*clicker*/, bool& /*result*/) OVERRIDE
+            void OnSpellClick(Unit* /*clicker*/, bool& result) OVERRIDE
             {
+                // Refused by the spellclick condition: the player carries a keg already
+                if (!result)
+                    return;
+
                 if (Creature* target = Creature::GetCreature(*me, targetGUID))
                     target->RemoveAllAuras();
                 me->DisappearAndDie();
@@ -478,6 +486,7 @@ class VojakHelperPredicate
                 case NPC_INVISIBLE_STALKER:
                 case NPC_BARREL_TARGET:
                 case NPC_MANTID_TAR_KEG:
+                case NPC_DEAD_WARDEN:
                     return object->GetTypeId() == TypeID::TYPEID_UNIT;
                 default:
                     return false;

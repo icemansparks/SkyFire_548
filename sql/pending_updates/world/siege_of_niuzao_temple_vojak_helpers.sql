@@ -80,3 +80,8 @@ INSERT INTO `creature` (`guid`,`id`,`map`,`spawnMask`,`position_x`,`position_y`,
 (@CGUID+42,61817,1011,262,1486.22,5297.56,184.732,0.564323,7200,0,0),
 (@CGUID+43,61817,1011,262,1485.08,5297.07,184.732,0.745165,7200,0,0),
 (@CGUID+44,61817,1011,262,1492.4,5298.73,184.732,2.58619,7200,0,0);
+
+-- A player who carries a tar keg can't pick up a second one.
+DELETE FROM `conditions` WHERE `SourceTypeOrReferenceId`=18 AND `SourceGroup`=61817 AND `SourceEntry`=123032;
+INSERT INTO `conditions` (`SourceTypeOrReferenceId`,`SourceGroup`,`SourceEntry`,`SourceId`,`ElseGroup`,`ConditionTypeOrReference`,`ConditionTarget`,`ConditionValue1`,`ConditionValue2`,`ConditionValue3`,`NegativeCondition`,`ErrorType`,`ErrorTextId`,`ScriptName`,`Comment`) VALUES
+(18,61817,123032,0,0,1,0,123032,0,0,1,0,0,'','Mantid Tar Keg - Spellclick only without Carrying Caustic Tar');
