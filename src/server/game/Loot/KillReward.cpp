@@ -318,9 +318,8 @@ void Skyfire::KillReward::Reward(Player* killer, Creature* victim)
     uint32 entry = victim->GetEntry();
     CreatureLootCurrencyList const* currencies = GetCreatureLootCurrency(entry);
     PersonalLootTemplate const* personalLoot = UsesPersonalLoot(victim) ? GetPersonalLoot(entry) : nullptr;
-    // bosses whose loot sits in a chest give the bonus roll prompt when the chest opens
     BonusLootTemplate const* bonusLoot = Skyfire::BonusLoot::Get(entry);
-    if (bonusLoot && bonusLoot->Source != Skyfire::BonusLoot::SOURCE_CREATURE)
+    if (bonusLoot && !PromptsAtDefeat(bonusLoot->Source != Skyfire::BonusLoot::SOURCE_CREATURE, personalLoot != nullptr))
         bonusLoot = nullptr;
 
     if (!currencies && !personalLoot && !bonusLoot)

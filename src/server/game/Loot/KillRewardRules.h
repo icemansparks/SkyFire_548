@@ -39,6 +39,13 @@ namespace Skyfire::KillReward
         return instanced ? (difficulty == DIFFICULTY_ID_RAID_FINDER || difficulty == DIFFICULTY_ID_FLEX) : difficulty == DIFFICULTY_ID_NONE;
     }
 
+    // A bonus roll prompt comes with the boss's defeat when the boss itself holds the loot, or when personal
+    // loot replaces the chest that would give the prompt on opening.
+    constexpr bool PromptsAtDefeat(bool lootInChest, bool personalLoot)
+    {
+        return !lootInChest || personalLoot;
+    }
+
     // Chance in percent that the roll gives an item: the configured chance, plus one point
     // per player above ten in a flex raid (alexkulya).
     constexpr float PersonalLootChance(float configured, std::uint8_t difficulty, std::uint32_t players)

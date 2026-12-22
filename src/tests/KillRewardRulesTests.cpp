@@ -13,6 +13,7 @@ namespace
     using Skyfire::KillReward::DifficultyPaysKillCurrency;
     using Skyfire::KillReward::DifficultyUsesPersonalLoot;
     using Skyfire::KillReward::PersonalLootChance;
+    using Skyfire::KillReward::PromptsAtDefeat;
 
     // DifficultyID values of 5.4.8 (DBCEnums.h)
     constexpr std::uint8_t NONE = 0;
@@ -91,6 +92,15 @@ namespace
                 && PersonalLootChance(50.0f, NONE, 40) == 50.0f,
             "Flex should add one point per player above ten; other difficulties use the configured chance");
     }
+
+    bool TestPromptAtDefeat()
+    {
+        return Expect(PromptsAtDefeat(false, false)
+                && PromptsAtDefeat(false, true)
+                && PromptsAtDefeat(true, true)
+                && !PromptsAtDefeat(true, false),
+            "A chest boss should prompt at its defeat only when personal loot replaces the chest");
+    }
 }
 
 int main()
@@ -103,5 +113,6 @@ int main()
     ok &= TestRaidFinderPaysNothing();
     ok &= TestPersonalLootDifficulties();
     ok &= TestFlexChanceGrowsAboveTen();
+    ok &= TestPromptAtDefeat();
     return ok ? 0 : 1;
 }
