@@ -963,6 +963,10 @@ add_executable(deadmines_teleporter_rules_tests DeadminesTeleporterRulesTests.cp
 target_include_directories(deadmines_teleporter_rules_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/EasternKingdoms/Deadmines)
 add_test(NAME deadmines_teleporter_rules_tests COMMAND deadmines_teleporter_rules_tests)
 
+add_executable(siege_of_niuzao_temple_save_data_tests SiegeOfNiuzaoTempleSaveDataTests.cpp)
+target_include_directories(siege_of_niuzao_temple_save_data_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Pandaria/SiegeOfNiuzaoTemple)
+add_test(NAME siege_of_niuzao_temple_save_data_tests COMMAND siege_of_niuzao_temple_save_data_tests)
+
 if(TARGET worldserver)
   add_executable(auction_mail_delivery_tests AuctionMailDeliveryTests.cpp)
   target_include_directories(auction_mail_delivery_tests PRIVATE $<TARGET_PROPERTY:game,INCLUDE_DIRECTORIES>)
