@@ -3003,6 +3003,9 @@ void SpellMgr::LoadSpellInfoCorrections()
             case 120095: // Detonate Visual (Vizier Jin'bak)
                 spellInfo->AttributesEx3 |= SPELL_ATTR3_NO_INITIAL_AGGRO;
                 break;
+            case 121448: // Encased in Resin (Wing Leader Ner'onok): aura 298 stuns only with a stun mechanic, which this spell lacks
+                spellInfo->Effects[EFFECT_0].ApplyAuraName = SPELL_AURA_MOD_STUN;
+                break;
             case 31344: // Howl of Azgalor
                 spellInfo->Effects[EFFECT_0].RadiusEntry = sSpellRadiusStore.LookupEntry(EFFECT_RADIUS_100_YARDS); // 100yards instead of 50000?!
                 break;
