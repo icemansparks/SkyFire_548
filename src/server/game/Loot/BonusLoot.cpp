@@ -213,7 +213,10 @@ bool Skyfire::BonusLoot::Roll(Player* player, BonusLootTemplate const& loot, uin
     player->ModifyCurrency(loot.Currency, -1, true, true); // exactly one, no currency gain auras
 
     uint32 itemId = 0;
-    if (roll_chance_f(sWorld->GetFloatConfig(WorldFloatConfigs::CONFIG_BONUS_ROLL_CHANCE)))
+    float badLuckStep = sWorld->GetFloatConfig(WorldFloatConfigs::CONFIG_BONUS_ROLL_BAD_LUCK_STEP);
+    // a step of 0 also drops a bonus stored before the step was set to 0
+    float badLuckBonus = badLuckStep > 0.0f ? player->GetBonusRollBadLuck() : 0.0f;
+    if (roll_chance_f(ItemChance(sWorld->GetFloatConfig(WorldFloatConfigs::CONFIG_BONUS_ROLL_CHANCE), badLuckBonus)))
     {
         std::vector<uint32> fitting;
         for (uint32 item : GetRollItems(loot, difficulty))
@@ -227,11 +230,13 @@ bool Skyfire::BonusLoot::Roll(Player* player, BonusLootTemplate const& loot, uin
     Item* item = nullptr;
     if (itemId && Skyfire::KillReward::GiveLootItem(player, loot.Entry, itemId, "Bonus roll", &item))
     {
+        player->SetBonusRollBadLuck(NextBadLuckBonus(badLuckBonus, true, badLuckStep));
         SendBonusRollToast(player, ToastType::Item, itemId, item, 1);
         return true;
     }
 
     // a failed roll, no item for the player's specialization, or an item that could not be created pays gold
+    player->SetBonusRollBadLuck(NextBadLuckBonus(badLuckBonus, false, badLuckStep));
     uint32 moneyMin = sWorld->getIntConfig(WorldIntConfigs::CONFIG_BONUS_ROLL_MONEY_MIN);
     uint32 moneyMax = sWorld->getIntConfig(WorldIntConfigs::CONFIG_BONUS_ROLL_MONEY_MAX);
     uint32 money = urand(moneyMin, std::max(moneyMin, moneyMax));

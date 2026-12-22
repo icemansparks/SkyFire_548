@@ -39,8 +39,8 @@ namespace Skyfire::BonusLoot
     BonusLootTemplate const* GetForPrompt(uint64 casterGuid);
 
     // Spends the currency, sets the weekly lockout and rolls: an item for the player's loot
-    // specialization at the configured chance, else gold. False when the player is locked out
-    // or lacks the currency; nothing is spent then.
+    // specialization at the configured chance plus the player's bad-luck bonus, else gold, which
+    // raises that bonus. False when the player is locked out or lacks the currency; nothing is spent then.
     bool Roll(Player* player, BonusLootTemplate const& loot, uint8 difficulty);
 }
 

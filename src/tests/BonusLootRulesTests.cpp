@@ -10,7 +10,9 @@
 namespace
 {
     using Skyfire::BonusLoot::IsExcludedItem;
+    using Skyfire::BonusLoot::ItemChance;
     using Skyfire::BonusLoot::LootIdForDifficulty;
+    using Skyfire::BonusLoot::NextBadLuckBonus;
     using Skyfire::BonusLoot::RollsOnPersonalLoot;
 
     // DifficultyID values of 5.4.8 (DBCEnums.h)
@@ -56,6 +58,27 @@ namespace
         return Expect(IsExcludedItem(105751) && IsExcludedItem(87777) && IsExcludedItem(104253) && !IsExcludedItem(104400),
             "The two mounts and the Kor'kron chest should never come from a bonus roll");
     }
+
+    bool TestGoldRaisesTheNextChanceUpToCertain()
+    {
+        float once = NextBadLuckBonus(0.0f, false, 20.0f);
+        float twice = NextBadLuckBonus(once, false, 20.0f);
+        return Expect(ItemChance(50.0f, 0.0f) == 50.0f && ItemChance(50.0f, once) == 70.0f && ItemChance(50.0f, twice) == 90.0f
+                && ItemChance(50.0f, NextBadLuckBonus(twice, false, 20.0f)) == 100.0f && NextBadLuckBonus(90.0f, false, 20.0f) == 100.0f,
+            "Each gold result should add the step to the next roll's chance, up to 100 percent");
+    }
+
+    bool TestItemEndsTheStreak()
+    {
+        return Expect(NextBadLuckBonus(50.0f, true, 50.0f) == 0.0f,
+            "An item should clear the bad-luck bonus");
+    }
+
+    bool TestStepZeroTurnsTheBonusOff()
+    {
+        return Expect(NextBadLuckBonus(0.0f, false, 0.0f) == 0.0f,
+            "With a step of 0 a gold result should add nothing");
+    }
 }
 
 int main()
@@ -65,5 +88,8 @@ int main()
     ok &= TestNormalAndHeroicLootIds();
     ok &= TestOtherDifficultiesHaveNoLootId();
     ok &= TestExcludedItems();
+    ok &= TestGoldRaisesTheNextChanceUpToCertain();
+    ok &= TestItemEndsTheStreak();
+    ok &= TestStepZeroTurnsTheBonusOff();
     return ok ? 0 : 1;
 }

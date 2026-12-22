@@ -2298,6 +2298,16 @@ PersonalLoot.Chance = 50
 BonusRoll.Chance = 50
 
 #
+#    BonusRoll.BadLuckStep
+#        Description: Percentage points a bonus roll that pays gold adds to the character's next
+#                     bonus roll, on any boss. The points add up until a roll gives an item.
+#                     A roll whose list holds no item for the loot specialization still pays gold.
+#        Default:     50 - (with BonusRoll.Chance = 50 the roll after gold passes for certain)
+#                     0  - (Disabled)
+
+BonusRoll.BadLuckStep = 50
+
+#
 #    BonusRoll.MoneyMin
 #    BonusRoll.MoneyMax
 #        Description: Gold a failed bonus roll pays, in copper, picked at random between the two.

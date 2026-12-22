@@ -5276,6 +5276,10 @@ void Player::DeleteFromDB(uint64 playerguid, uint32 accountId, bool updateRealmC
             stmt->setUInt32(0, guid);
             trans->Append(stmt);
 
+            stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_CHAR_BONUS_ROLL);
+            stmt->setUInt32(0, guid);
+            trans->Append(stmt);
+
             stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_TRANSPORT_RECOVERY);
             stmt->setUInt32(0, guid);
             trans->Append(stmt);
@@ -12747,6 +12751,8 @@ bool Player::LoadFromDB(uint32 guid, SQLQueryHolder* holder)
     _LoadInstanceTimeRestrictions(holder->GetPreparedResult(PLAYER_LOGIN_QUERY_LOAD_INSTANCE_LOCK_TIMES));
     _LoadBGData(holder->GetPreparedResult(PLAYER_LOGIN_QUERY_LOAD_BG_DATA));
     _LoadLootLockouts(holder->GetPreparedResult(PLAYER_LOGIN_QUERY_LOAD_LOOT_LOCKOUTS));
+    if (PreparedQueryResult result = holder->GetPreparedResult(PLAYER_LOGIN_QUERY_LOAD_BONUS_ROLL))
+        m_bonusRollBadLuck = (*result)[0].GetFloat();
     if (PreparedQueryResult result = holder->GetPreparedResult(PLAYER_LOGIN_QUERY_LOAD_DEATH_GATE_RETURN))
     {
         Field* fields = result->Fetch();
@@ -22495,6 +22501,21 @@ bool Player::AddLootLockout(LootLockoutType type, uint32 entry, uint8 difficulty
     stmt->setUInt8(3, uint8(type));
     CharacterDatabase.Execute(stmt);
     return true;
+}
+
+void Player::SetBonusRollBadLuck(float value)
+{
+    if (m_bonusRollBadLuck == value)
+        return;
+
+    m_bonusRollBadLuck = value;
+
+    // no row means no bonus
+    PreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(value > 0.0f ? CHAR_REP_CHAR_BONUS_ROLL : CHAR_DEL_CHAR_BONUS_ROLL);
+    stmt->setUInt32(0, GetGUIDLow());
+    if (value > 0.0f)
+        stmt->setFloat(1, value);
+    CharacterDatabase.Execute(stmt);
 }
 
 void Player::_SaveDeathGateReturn(SQLTransaction& trans)

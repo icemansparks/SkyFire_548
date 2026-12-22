@@ -1378,6 +1378,12 @@ void World::LoadConfigSettings(bool reload)
         SF_LOG_ERROR("server.loading", "BonusRoll.Chance (%f) must be between 0 and 100. Using 50 instead.", GetFloatConfig(WorldFloatConfigs::CONFIG_BONUS_ROLL_CHANCE));
         SetFloatConfig(WorldFloatConfigs::CONFIG_BONUS_ROLL_CHANCE, 50.0f);
     }
+    SetFloatConfig(WorldFloatConfigs::CONFIG_BONUS_ROLL_BAD_LUCK_STEP, sConfigMgr->GetFloatDefault("BonusRoll.BadLuckStep", 50.0f));
+    if (GetFloatConfig(WorldFloatConfigs::CONFIG_BONUS_ROLL_BAD_LUCK_STEP) < 0.0f || GetFloatConfig(WorldFloatConfigs::CONFIG_BONUS_ROLL_BAD_LUCK_STEP) > 100.0f)
+    {
+        SF_LOG_ERROR("server.loading", "BonusRoll.BadLuckStep (%f) must be between 0 and 100. Using 50 instead.", GetFloatConfig(WorldFloatConfigs::CONFIG_BONUS_ROLL_BAD_LUCK_STEP));
+        SetFloatConfig(WorldFloatConfigs::CONFIG_BONUS_ROLL_BAD_LUCK_STEP, 50.0f);
+    }
     setIntConfig(WorldIntConfigs::CONFIG_BONUS_ROLL_MONEY_MIN, sConfigMgr->GetIntDefault("BonusRoll.MoneyMin", 285000));
     setIntConfig(WorldIntConfigs::CONFIG_BONUS_ROLL_MONEY_MAX, sConfigMgr->GetIntDefault("BonusRoll.MoneyMax", 1285000));
 

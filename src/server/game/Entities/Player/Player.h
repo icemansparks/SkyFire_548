@@ -925,6 +925,7 @@ enum PlayerLoginQueryIndex
     PLAYER_LOGIN_QUERY_LOAD_RESEARCH_PROJECTS = 41,
     PLAYER_LOGIN_QUERY_LOAD_LOOT_LOCKOUTS,
     PLAYER_LOGIN_QUERY_LOAD_DEATH_GATE_RETURN,
+    PLAYER_LOGIN_QUERY_LOAD_BONUS_ROLL,
     PLAYER_LOGIN_QUERY_LOAD_TRANSPORT_RECOVERY,
     MAX_PLAYER_LOGIN_QUERY
 };
@@ -1655,6 +1656,11 @@ public:
     bool AddLootLockout(LootLockoutType type, uint32 entry, uint8 difficulty);
     // Weekly reset of an online character; World::ResetLootLockouts empties the table.
     void ClearLootLockouts() { m_lootLockouts.Clear(); }
+
+    // Percentage points the bonus rolls lost in a row add to the next one; see Skyfire::BonusLoot::Roll.
+    float GetBonusRollBadLuck() const { return m_bonusRollBadLuck; }
+    // Queues the write at once, like the lockout of the same roll.
+    void SetBonusRollBadLuck(float value);
 
     /**
       * @name   ModifyCurrency
@@ -3406,6 +3412,7 @@ protected:
     void _SaveBGData(SQLTransaction& trans);
     WorldLocation m_deathGateReturn;
     LootLockoutSet m_lootLockouts;
+    float m_bonusRollBadLuck = 0.0f;
     void _SaveDeathGateReturn(SQLTransaction& trans);
     void _SaveGlyphs(SQLTransaction& trans);
     void _SaveTalents(SQLTransaction& trans);

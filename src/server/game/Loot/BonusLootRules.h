@@ -6,6 +6,7 @@
 #ifndef SKYFIRE_BONUS_LOOT_RULES_H
 #define SKYFIRE_BONUS_LOOT_RULES_H
 
+#include <algorithm>
 #include <cstdint>
 
 // Pure rules of the bonus roll, kept free of game headers so unit tests can include them.
@@ -33,6 +34,19 @@ namespace Skyfire::BonusLoot
     constexpr bool IsExcludedItem(std::uint32_t itemId)
     {
         return itemId == 105751 || itemId == 87777 || itemId == 104253;
+    }
+
+    // Chance in percent that the roll gives an item: the configured chance plus the player's bad-luck bonus.
+    constexpr float ItemChance(float configured, float badLuckBonus)
+    {
+        return std::min(100.0f, configured + badLuckBonus);
+    }
+
+    // The bad-luck bonus after a roll. One streak covers every boss: each roll that pays gold adds
+    // the step, an item ends the streak.
+    constexpr float NextBadLuckBonus(float current, bool gaveItem, float step)
+    {
+        return gaveItem ? 0.0f : std::min(100.0f, current + step);
     }
 }
 
