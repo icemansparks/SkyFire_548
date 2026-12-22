@@ -1,0 +1,457 @@
+/*
+* This file is part of the Pandaria 5.4.8 Project. See THANKS file for Copyright information
+*
+* This program is free software; you can redistribute it and/or modify it
+* under the terms of the GNU General Public License as published by the
+* Free Software Foundation; either version 2 of the License, or (at your
+* option) any later version.
+*
+* This program is distributed in the hope that it will be useful, but WITHOUT
+* ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+* FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
+* more details.
+*
+* You should have received a copy of the GNU General Public License along
+* with this program. If not, see <http://www.gnu.org/licenses/>.
+*/
+
+// Ported from the Pandaria 5.4.8 Project (alexkulya) and adapted to SkyFire's script API.
+
+#include "ScriptMgr.h"
+#include "ScriptedCreature.h"
+#include "CombatAI.h"
+#include "SpellScript.h"
+#include "SpellAuraEffects.h"
+
+// Sik'Thik Vanguard - 61434
+class npc_sikthik_vanguard : public CreatureScript
+{
+    enum Spells
+    {
+        SPELL_BESIEGE                       = 119347,
+        SPELL_WILL_OF_THE_EMPRESS           = 124172
+    };
+
+    public:
+        npc_sikthik_vanguard() : CreatureScript("npc_sikthik_vanguard") { }
+
+        struct npc_sikthik_vanguardAI : public ScriptedAI
+        {
+            npc_sikthik_vanguardAI(Creature* creature) : ScriptedAI(creature) { }
+
+            void Reset() OVERRIDE
+            {
+                besiegeTimer = urand(5000, 6000);
+                willTimer = 100;
+            }
+
+            void UpdateAI(uint32 diff) OVERRIDE
+            {
+                if (!UpdateVictim())
+                    return;
+
+                if (me->HasUnitState(UNIT_STATE_CASTING))
+                    return;
+
+                if (besiegeTimer <= diff)
+                {
+                    // Position 1 is the source's: the farthest player is skipped, a single player is never hit
+                    if (Unit* target = SelectTarget(SELECT_TARGET_FARTHEST, 1, 0.0f, true, -SPELL_BESIEGE))
+                        DoCast(target, SPELL_BESIEGE, false);
+                    besiegeTimer = urand(10000, 15000);
+                } else besiegeTimer -= diff;
+
+                if (willTimer <= diff)
+                {
+                    DoCast(me, SPELL_WILL_OF_THE_EMPRESS, true);
+                    willTimer = urand(18000, 20000);
+                } else willTimer -= diff;
+
+                DoMeleeAttackIfReady();
+            }
+
+        private:
+            uint32 besiegeTimer;
+            uint32 willTimer;
+        };
+
+        CreatureAI* GetAI(Creature* creature) const OVERRIDE
+        {
+            return new npc_sikthik_vanguardAI(creature);
+        }
+};
+
+// Sik'Thik Bladedancer - 61436
+class npc_sikthik_bladedancer : public CreatureScript
+{
+    enum Spells
+    {
+        SPELL_BLADE_DANCE           = 124253,
+        SPELL_SIKTHIK_STRIKE        = 119354
+    };
+
+    public:
+        npc_sikthik_bladedancer() : CreatureScript("npc_sikthik_bladedancer") { }
+
+        struct npc_sikthik_bladedancerAI : public ScriptedAI
+        {
+            npc_sikthik_bladedancerAI(Creature* creature) : ScriptedAI(creature) { }
+
+            void Reset() OVERRIDE
+            {
+                danceTimer = urand(5000, 6000);
+                strikeTimer = urand(1000, 2000);
+            }
+
+            void UpdateAI(uint32 diff) OVERRIDE
+            {
+                if (!UpdateVictim())
+                    return;
+
+                if (me->HasUnitState(UNIT_STATE_CASTING))
+                    return;
+
+                if (danceTimer <= diff)
+                {
+                    DoCastVictim(SPELL_BLADE_DANCE, false);
+                    danceTimer = urand(7000, 9000);
+                    return;
+                } else danceTimer -= diff;
+
+                if (strikeTimer <= diff)
+                {
+                    DoCastVictim(SPELL_SIKTHIK_STRIKE, false);
+                    strikeTimer = urand(5000, 5500);
+                } else strikeTimer -= diff;
+
+                DoMeleeAttackIfReady();
+            }
+
+        private:
+            uint32 danceTimer;
+            uint32 strikeTimer;
+        };
+
+        CreatureAI* GetAI(Creature* creature) const OVERRIDE
+        {
+            return new npc_sikthik_bladedancerAI(creature);
+        }
+};
+
+// Sik'Thik Battle-Mender - 67093
+class npc_sikthik_battle_mender : public CreatureScript
+{
+    enum Spells
+    {
+        SPELL_MENDING           = 131968,
+        SPELL_WINDS_GRACE       = 131972
+    };
+
+    public:
+        npc_sikthik_battle_mender() : CreatureScript("npc_sikthik_battle_mender") { }
+
+        struct npc_sikthik_battle_menderAI : public ScriptedAI
+        {
+            npc_sikthik_battle_menderAI(Creature* creature) : ScriptedAI(creature) { }
+
+            void Reset() OVERRIDE
+            {
+                mendingTimer = urand(5000, 6000);
+                graceTimer = urand(1000, 2000);
+            }
+
+            void UpdateAI(uint32 diff) OVERRIDE
+            {
+                if (!UpdateVictim())
+                    return;
+
+                if (me->HasUnitState(UNIT_STATE_CASTING))
+                    return;
+
+                if (mendingTimer <= diff)
+                {
+                    // Mending heals an ally
+                    mendingTimer = urand(1000, 2000);
+                    if (Unit* target = DoSelectLowestHpFriendly(40.0f, 1))
+                    {
+                        DoCast(target, SPELL_MENDING);
+                        return;
+                    }
+                } else mendingTimer -= diff;
+
+                if (graceTimer <= diff)
+                {
+                    DoCast(me, SPELL_WINDS_GRACE, false);
+                    graceTimer = 60000;
+                } else graceTimer -= diff;
+
+                DoMeleeAttackIfReady();
+            }
+
+        private:
+            uint32 mendingTimer;
+            uint32 graceTimer;
+        };
+
+        CreatureAI* GetAI(Creature* creature) const OVERRIDE
+        {
+            return new npc_sikthik_battle_menderAI(creature);
+        }
+};
+
+// Sik'thik Guardian - 61928
+class npc_sikthik_guardian : public CreatureScript
+{
+    enum Spells
+    {
+        SPELL_MALLEABLE_RESIN           = 121422
+    };
+
+    public:
+        npc_sikthik_guardian() : CreatureScript("npc_sikthik_guardian") { }
+
+        struct npc_sikthik_guardianAI : public ScriptedAI
+        {
+            npc_sikthik_guardianAI(Creature* creature) : ScriptedAI(creature) { }
+
+            void Reset() OVERRIDE
+            {
+                chargeTimer = 0;
+            }
+
+            void UpdateAI(uint32 diff) OVERRIDE
+            {
+                if (!UpdateVictim())
+                    return;
+
+                if (me->HasUnitState(UNIT_STATE_CASTING))
+                    return;
+
+                if (chargeTimer <= diff)
+                {
+                    if (Unit* target = SelectTarget(SELECT_TARGET_RANDOM, 1))
+                        DoCast(target, SPELL_MALLEABLE_RESIN, true);
+                    chargeTimer = 10000;
+                }
+                else chargeTimer -= diff;
+
+                DoMeleeAttackIfReady();
+            }
+
+        private:
+            uint32 chargeTimer;
+        };
+
+        CreatureAI* GetAI(Creature* creature) const OVERRIDE
+        {
+            return new npc_sikthik_guardianAI(creature);
+        }
+};
+
+// Sik'thik Amber-Weaver - 61929
+class npc_sikthik_amber_weaver : public CreatureScript
+{
+    enum Spells
+    {
+        SPELL_RESIN_WEAVE_COSMETIC      = 120596,
+        SPELL_RESIN_WEAVING             = 121114,
+        SPELL_RESIN_SHELL               = 120946,
+    };
+
+    public:
+        npc_sikthik_amber_weaver() : CreatureScript("npc_sikthik_amber_weaver") { }
+
+        struct npc_sikthik_amber_weaverAI : public ArcherAI
+        {
+            npc_sikthik_amber_weaverAI(Creature* creature) : ArcherAI(creature)
+            {
+                visualTimer = 3000;
+
+                me->m_CombatDistance = 15.0f;
+                me->m_SightDistance = 15.0f;
+                m_minRange = 10.0f;
+            }
+
+            void Reset() OVERRIDE
+            {
+                resinShellTimer = urand(10000, 16000);
+                resinWeavingtimer = urand(6000, 12000);
+            }
+
+            void JustReachedHome() OVERRIDE
+            {
+                visualTimer = 1000;
+            }
+
+            void EnterCombat(Unit* /*who*/) OVERRIDE
+            {
+                me->InterruptNonMeleeSpells(true);
+            }
+
+            void UpdateAI(uint32 diff) OVERRIDE
+            {
+                if (visualTimer)
+                {
+                    if (visualTimer <= diff)
+                    {
+                        DoCast(me, SPELL_RESIN_WEAVE_COSMETIC, false);
+                        visualTimer = 0;
+                    } else visualTimer -= diff;
+                }
+
+                if (!UpdateVictim())
+                    return;
+
+                if (me->HasUnitState(UNIT_STATE_CASTING))
+                    return;
+
+                if (resinWeavingtimer <= diff)
+                {
+                    if (Unit* target = SelectTarget(SELECT_TARGET_RANDOM, 0))
+                        DoCast(target, SPELL_RESIN_WEAVING, false);
+                    resinWeavingtimer = 10000;
+                    return;
+                } else resinWeavingtimer -= diff;
+
+                if (resinShellTimer <= diff)
+                {
+                    DoCast(me, SPELL_RESIN_SHELL, false);
+                    resinShellTimer = 20000;
+                } else resinShellTimer -= diff;
+
+                DoMeleeAttackIfReady();
+            }
+        private:
+            uint32 visualTimer;
+            uint32 resinShellTimer;
+            uint32 resinWeavingtimer;
+        };
+
+        CreatureAI* GetAI(Creature* creature) const OVERRIDE
+        {
+            return new npc_sikthik_amber_weaverAI(creature);
+        }
+};
+
+// Resin weaving - 121114
+class spell_resin_weaving : public SpellScriptLoader
+{
+    enum
+    {
+        SPELL_ENCASED_IN_RESIN          = 121116
+    };
+
+    public:
+        spell_resin_weaving() : SpellScriptLoader("spell_resin_weaving") { }
+
+        class spell_resin_weaving_AuraScript : public AuraScript
+        {
+            PrepareAuraScript(spell_resin_weaving_AuraScript);
+            void OnRemove(AuraEffect const* aurEff, AuraEffectHandleModes /*mode*/)
+            {
+                if (Unit*  owner = GetUnitOwner())
+                {
+                    if (GetTargetApplication()->GetRemoveMode() == AURA_REMOVE_BY_EXPIRE)
+                        owner->CastSpell(owner, SPELL_ENCASED_IN_RESIN, true);
+                }
+            }
+
+            void Register() OVERRIDE
+            {
+                OnEffectRemove += AuraEffectRemoveFn(spell_resin_weaving_AuraScript::OnRemove, EFFECT_0, SPELL_AURA_PERIODIC_DAMAGE, AURA_EFFECT_HANDLE_REAL);
+            }
+        };
+
+        AuraScript* GetAuraScript() const OVERRIDE
+        {
+            return new spell_resin_weaving_AuraScript();
+        }
+};
+
+// Resin Flake - 61910
+class npc_resin_flake : public CreatureScript
+{
+    enum Spells
+    {
+        SPELL_RESIDUE           = 120938,
+    };
+
+    public:
+        npc_resin_flake() : CreatureScript("npc_resin_flake") { }
+
+        struct npc_resin_flakeAI : public ScriptedAI
+        {
+            npc_resin_flakeAI(Creature* creature) : ScriptedAI(creature) { }
+
+            void JustDied(Unit* /*killer*/) OVERRIDE
+            {
+                DoCast(me, SPELL_RESIDUE, true);
+            }
+        };
+
+        CreatureAI* GetAI(Creature* creature) const OVERRIDE
+        {
+            return new npc_resin_flakeAI(creature);
+        }
+};
+
+// Sap Spray - 61964
+class npc_sap_spray : public CreatureScript
+{
+    public:
+        npc_sap_spray() : CreatureScript("npc_sap_spray") { }
+
+        enum Spells
+        {
+            SPELL_SAP_SPRAY  = 120586,
+            SPELL_SAP_PUDDLE = 120591,
+        };
+
+        enum Creatures
+        {
+            NPC_SAP_PUDDLE_2 = 61965
+        };
+
+        struct npc_sap_sprayAI : public ScriptedAI
+        {
+            npc_sap_sprayAI(Creature* creature) : ScriptedAI(creature) { }
+
+            bool activated;
+
+            void InitializeAI() OVERRIDE
+            {
+                activated = false;
+            }
+
+            void UpdateAI(uint32 diff) OVERRIDE
+            {
+                if (!activated && me->FindNearestPlayer(10.0f))
+                {
+                    activated = true;
+
+                    if (Creature* puddle = GetClosestCreatureWithEntry(me, NPC_SAP_PUDDLE_2, 20.0f, true))
+                    {
+                        me->CastSpell(me, SPELL_SAP_SPRAY, false);
+                        puddle->CastSpell(me, SPELL_SAP_PUDDLE, false);
+                    }
+                }
+            }
+        };
+
+        CreatureAI* GetAI(Creature* creature) const OVERRIDE
+        {
+            return new npc_sap_sprayAI(creature);
+        }
+};
+
+void AddSC_siege_of_niuzao_temple()
+{
+    new npc_sikthik_vanguard();
+    new npc_sikthik_bladedancer();
+    new npc_sikthik_battle_mender();
+    new npc_sikthik_guardian();
+    new npc_sikthik_amber_weaver();
+    new spell_resin_weaving();
+    new npc_resin_flake();
+    new npc_sap_spray();
+}
