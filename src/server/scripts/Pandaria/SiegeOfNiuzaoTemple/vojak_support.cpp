@@ -512,6 +512,17 @@ class npc_sikthik_amberwing : public CreatureScript
                 me->SetReactState(on ? REACT_AGGRESSIVE : REACT_PASSIVE);
             }
 
+            // Players must not stay in combat with it while it is away. Their auras go first: a periodic damage
+            // tick would add them to its threat list again.
+            void DropCombat()
+            {
+                me->RemoveAllAuras();
+                DoCast(me, SPELL_GREEN_WINGS, true);
+                me->CombatStop(true);
+                me->DeleteThreatList();
+                me->getHostileRefManager().deleteReferences();
+            }
+
             void FlyToNextPoint()
             {
                 // Creatures never get the flying movement flag, so their splines use the run speed in the air too.
@@ -549,6 +560,7 @@ class npc_sikthik_amberwing : public CreatureScript
                         break;
                     case POINT_WAY_OUT:
                         nextPoint = POINT_APPROACH;
+                        DropCombat(); // again, for spells that were in flight when it left
                         me->NearTeleportTo(AmberwingHomePos.GetPositionX(), AmberwingHomePos.GetPositionY(), AmberwingHomePos.GetPositionZ(), AmberwingHomePos.GetOrientation());
                         break;
                     default:
@@ -588,10 +600,7 @@ class npc_sikthik_amberwing : public CreatureScript
                             if (nextPoint == POINT_WAY_OUT)
                             {
                                 SetAttackable(false);
-                                // Players must not stay in combat with it while it is away
-                                me->CombatStop(true);
-                                me->DeleteThreatList();
-                                me->getHostileRefManager().deleteReferences();
+                                DropCombat();
                             }
                             FlyToNextPoint();
                             break;
