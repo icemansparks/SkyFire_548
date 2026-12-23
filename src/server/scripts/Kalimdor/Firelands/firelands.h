@@ -22,16 +22,27 @@ enum DataTypes
     DATA_BALEROC            = 4,
     DATA_MAJORDOMO_STAGHELM = 5,
     DATA_RAGNAROS           = 6,
+
+    DATA_VOLCANO,
+    DATA_EVENT_BUNNY,
 };
 
 enum CreatureIds
 {
+    NPC_ALYSRAZOR                   = 52530,
+    NPC_FIRELANDS_EVENT_BUNNY       = 53154,
+
     NPC_BLAZING_MONSTROSITY_LEFT    = 53786,
     NPC_BLAZING_MONSTROSITY_RIGHT   = 53791,
     NPC_EGG_PILE                    = 53795,
     NPC_HARBINGER_OF_FLAME          = 53793,
     NPC_MOLTEN_EGG_TRASH            = 53914,
     NPC_SMOULDERING_HATCHLING       = 53794,
+};
+
+enum GameObjectIds
+{
+    GO_VOLCANO                      = 209253,
 };
 
 class DelayedAttackStartEvent : public BasicEvent

@@ -17,6 +17,11 @@
 
 enum Texts
 {
+    // Alysrazor
+    SAY_AGGRO                   = 0,
+    SAY_DEATH                   = 1,
+    SAY_KILL                    = 2,
+
     // Egg Pile
     EMOTE_CRACKING_EGGS         = 0,    // The Molten Eggs begin to crack and splinter!
 };
@@ -85,6 +90,124 @@ enum MiscData
     MODEL_INVISIBLE_STALKER     = 11686,
     ANIM_KIT_BIRD_WAKE          = 1469,
     ANIM_KIT_BIRD_TURN          = 1473,
+
+    POINT_LANDING               = 1,
+};
+
+Position const alysrazorLandingPos = { -11.40f, -299.22f, 49.087f, 2.93f };
+
+// She is not spawned: Majordomo Staghelm's scene (npc_firelands_majordomo_staghelm_event) has her summoned in the volcano.
+class boss_alysrazor : public CreatureScript
+{
+    public:
+        boss_alysrazor() : CreatureScript("boss_alysrazor") { }
+
+        struct boss_alysrazorAI : public BossAI
+        {
+            boss_alysrazorAI(Creature* creature) : BossAI(creature, DATA_ALYSRAZOR), _arrival(ARRIVAL_LANDED)
+            {
+            }
+
+            void IsSummonedBy(Unit* /*summoner*/) OVERRIDE
+            {
+                if (instance)
+                {
+                    if (GameObject* volcano = ObjectAccessor::GetGameObject(*me, instance->GetData64(DATA_VOLCANO)))
+                        volcano->SetDestructibleState(GO_DESTRUCTIBLE_DESTROYED);
+                    else
+                        SF_LOG_ERROR("scripts", "boss_alysrazor: gameobject %u is not in the instance, the volcano stays closed", uint32(GO_VOLCANO));
+                }
+
+                _arrival = ARRIVAL_FLYING;
+                me->SetHomePosition(alysrazorLandingPos);
+                me->SetReactState(REACT_PASSIVE);
+
+                // The volcano is out of the players' sight, where only an active creature moves
+                me->setActive(true);
+                me->SetInhabitType(INHABIT_AIR);
+                me->UpdateMovementFlags();
+                me->SetSpeed(MOVE_FLIGHT, 2.0f, true);
+                me->GetMotionMaster()->MovePoint(POINT_LANDING, alysrazorLandingPos, false);
+            }
+
+            void MovementInform(uint32 type, uint32 pointId) OVERRIDE
+            {
+                if (type == POINT_MOTION_TYPE && pointId == POINT_LANDING && _arrival == ARRIVAL_FLYING)
+                    _arrival = ARRIVAL_REACHED;
+            }
+
+            void JustReachedHome() OVERRIDE
+            {
+                // The base makes her inactive, and a summon is gone for good when its grid unloads.
+                // Her home is the landing place, so an evade in flight ends there too.
+                if (_arrival == ARRIVAL_FLYING)
+                    _arrival = ARRIVAL_REACHED;
+            }
+
+            void AttackStart(Unit* target) OVERRIDE
+            {
+                if (_arrival == ARRIVAL_LANDED)
+                    BossAI::AttackStart(target);
+            }
+
+            void EnterCombat(Unit* /*who*/) OVERRIDE
+            {
+                Talk(SAY_AGGRO);
+                _EnterCombat();
+            }
+
+            void KilledUnit(Unit* victim) OVERRIDE
+            {
+                if (victim->GetTypeId() == TypeID::TYPEID_PLAYER)
+                    Talk(SAY_KILL);
+            }
+
+            void JustDied(Unit* /*killer*/) OVERRIDE
+            {
+                Talk(SAY_DEATH);
+                _JustDied();
+            }
+
+            void UpdateAI(uint32 diff) OVERRIDE
+            {
+                if (_arrival == ARRIVAL_FLYING)
+                    return;
+
+                if (_arrival == ARRIVAL_REACHED)
+                    Land();
+
+                BossAI::UpdateAI(diff);
+            }
+
+        private:
+            enum Arrival
+            {
+                ARRIVAL_FLYING,
+                ARRIVAL_REACHED,
+                ARRIVAL_LANDED,
+            };
+
+            void Land()
+            {
+                _arrival = ARRIVAL_LANDED;
+                me->SetInhabitType(me->GetCreatureTemplate()->InhabitType);
+                me->SetCanFly(false);
+                me->UpdateMovementFlags();
+                me->SetFacingTo(alysrazorLandingPos.GetOrientation());
+                me->SetReactState(REACT_AGGRESSIVE);
+
+                // Nobody is there after a wipe during the scene: she waits at the landing place
+                if (Unit* target = me->SelectNearestTarget(200.0f, true))
+                    AttackStart(target);
+            }
+
+            Arrival _arrival;
+        };
+
+        CreatureAI* GetAI(Creature* creature) const OVERRIDE
+        {
+            return GetFirelandsAI<boss_alysrazorAI>(creature);
+        }
 };
 
 class RespawnEggEvent : public BasicEvent
@@ -681,6 +804,7 @@ class spell_alysrazor_fieroblast : public SpellScriptLoader
 
 void AddSC_boss_alysrazor()
 {
+    new boss_alysrazor();
     new npc_harbinger_of_flame();
     new npc_blazing_monstrosity();
     new npc_molten_barrage();

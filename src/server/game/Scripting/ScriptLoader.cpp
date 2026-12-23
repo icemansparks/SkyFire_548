@@ -327,6 +327,7 @@ void AddSC_boss_temple_guardian_anhuur();
 void AddSC_boss_earthrager_ptah();
 void AddSC_boss_anraphet();
 void AddSC_instance_firelands();               //Firelands
+void AddSC_firelands();
 void AddSC_boss_alysrazor();
 
 void AddSC_ashenvale();
@@ -1050,6 +1051,7 @@ void AddKalimdorScripts()
     AddSC_boss_anraphet();
 
     AddSC_instance_firelands();               //Firelands
+    AddSC_firelands();
     AddSC_boss_alysrazor();
 #endif
 }
