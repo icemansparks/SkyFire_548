@@ -744,6 +744,16 @@ target_include_directories(loot_count_tests PRIVATE
 
 add_test(NAME loot_count_tests COMMAND loot_count_tests)
 
+add_executable(loot_group_roll_tests
+  LootGroupRollTests.cpp
+)
+
+target_include_directories(loot_group_roll_tests PRIVATE
+  ${CMAKE_SOURCE_DIR}/src/server/game/Loot
+)
+
+add_test(NAME loot_group_roll_tests COMMAND loot_group_roll_tests)
+
 add_executable(loot_packet_encoding_tests
   LootPacketEncodingTests.cpp
 )
