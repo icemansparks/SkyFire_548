@@ -27,6 +27,7 @@
 enum
 {
     ACTION_BULWARK_BREAKS       = 10,
+    NPC_SIEGE_EXPLOSIVE         = 61452,
     NPC_REINFORCEMENTS_STALKER  = 61483,
     NPC_BLADE_RUSH_STALKER      = 63720,
     POINT_BULWARK               = 10,
@@ -163,10 +164,15 @@ class boss_general_pavalak : public CreatureScript
                         damage = 0;
                         me->SetHealth(me->CountPctFromMaxHealth(healthChk));
 
+                        // Still on the way to the first Bulwark: hold him at 35 % so the second one follows it
+                        if (walksToBulwark)
+                            return;
+
                         ++phase;
                         walksToBulwark = true;
                         me->InterruptNonMeleeSpells(true);
                         events.CancelEventGroup(EVENT_GROUP_COMBAT);
+                        events.CancelEvent(EVENT_BULWARK_END); // the hit that broke the first Bulwark can start the second walk
                         me->SetReactState(REACT_PASSIVE);
                         me->GetMotionMaster()->MovePoint(POINT_BULWARK, 1701.693f, 5242.439f, 123.9606f);
                     }
@@ -201,6 +207,13 @@ class boss_general_pavalak : public CreatureScript
 
             void JustSummoned(Creature* summon) OVERRIDE
             {
+                // Only tracked, so that it goes with the other summons; it does not fight
+                if (summon->GetEntry() == NPC_SIEGE_EXPLOSIVE)
+                {
+                    summons.Summon(summon);
+                    return;
+                }
+
                 if (summon->GetEntry() == NPC_BLADE_RUSH_STALKER)
                 {
                     rushTargetGUID = summon->GetGUID();
@@ -460,7 +473,7 @@ class npc_pavalak_amber_sapper : public CreatureScript
 
         struct npc_pavalak_amber_sapperAI : public ScriptedAI
         {
-            npc_pavalak_amber_sapperAI(Creature* creature) : ScriptedAI(creature), moveTimer(0) { }
+            npc_pavalak_amber_sapperAI(Creature* creature) : ScriptedAI(creature), summonerGUID(0), moveTimer(0) { }
 
             void Reset() OVERRIDE
             {
@@ -469,12 +482,20 @@ class npc_pavalak_amber_sapper : public CreatureScript
 
             void IsSummonedBy(Unit* summoner) OVERRIDE
             {
+                summonerGUID = summoner->GetGUID();
                 DoCast(me, SPELL_CARRYING_EXPLOSIVES, true);
                 Position pos;
                 summoner->GetRandomNearPosition(pos, 40.0f);
                 pos.m_positionZ = 143.65f;
 
                 me->GetMotionMaster()->MovePoint(POINT_TARGET, pos);
+            }
+
+            // Hands its explosive over to Pa'valak
+            void JustSummoned(Creature* summon) OVERRIDE
+            {
+                if (Creature* pavalak = Creature::GetCreature(*me, summonerGUID))
+                    pavalak->AI()->JustSummoned(summon);
             }
 
             void MovementInform(uint32 type, uint32 pointId) OVERRIDE
@@ -503,6 +524,7 @@ class npc_pavalak_amber_sapper : public CreatureScript
             }
 
         private:
+            uint64 summonerGUID;
             uint32 moveTimer;
         };
 
