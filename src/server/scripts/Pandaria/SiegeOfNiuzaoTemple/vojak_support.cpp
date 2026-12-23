@@ -568,6 +568,11 @@ class npc_sikthik_amberwing : public CreatureScript
                 }
             }
 
+            void JustDied(Unit* /*killer*/) OVERRIDE
+            {
+                me->GetMap()->SetWorldState(WORLDSTATE_WHERE_IS_MY_AIR_SUPPORT, 1);
+            }
+
             // Its hits come from Bombard alone, and it never leaves the run to chase or evade.
             void EnterEvadeMode() OVERRIDE { }
 

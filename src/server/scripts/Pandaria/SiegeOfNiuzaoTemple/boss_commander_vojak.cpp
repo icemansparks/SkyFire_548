@@ -647,6 +647,7 @@ class boss_commander_vojak : public CreatureScript
             void Reset() OVERRIDE
             {
                 events.Reset();
+                me->GetMap()->SetWorldState(WORLDSTATE_WHERE_IS_MY_AIR_SUPPORT, 0);
             }
 
             // He has left the platform and his abilities are gone, so Yang starts the event over.
