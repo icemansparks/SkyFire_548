@@ -5,6 +5,7 @@
 
 #include "ScriptMgr.h"
 #include "ScriptedCreature.h"
+#include "SmartAI.h"
 #include "ScriptedGossip.h"
 #include "Player.h"
 #include "ObjectAccessor.h"
@@ -2082,6 +2083,339 @@ public:
     void OnQuestReward(Player* player, Quest const* quest, Object*) OVERRIDE { if (quest->GetQuestId() == KezanBank::Quest) Cleanup(player); }
 };
 
+namespace KezanKajamite
+{
+    uint32 const Quest = 14124, Deposit = 195488, Chunk = 195492, Troll = 35294;
+    bool Active(Player const* player)
+    {
+        return player && Kezan::InCity(player) && player->GetQuestStatus(Quest) == QUEST_STATUS_INCOMPLETE;
+    }
+}
+
+class go_kezan_kajamite_deposit : public GameObjectScript
+{
+public:
+    go_kezan_kajamite_deposit() : GameObjectScript("go_kezan_kajamite_deposit") { }
+    // The quest item activates deposits; ordinary clicks must not break them.
+    bool OnGossipHello(Player*, GameObject*) OVERRIDE { return true; }
+};
+
+class go_kezan_kajamite_chunk : public GameObjectScript
+{
+public:
+    go_kezan_kajamite_chunk() : GameObjectScript("go_kezan_kajamite_chunk") { }
+    bool OnGossipHello(Player* player, GameObject* chunk) OVERRIDE
+    {
+        return !KezanKajamite::Active(player) ||
+            (chunk->GetOwnerGUID() && chunk->GetOwnerGUID() != player->GetGUID());
+    }
+};
+
+class spell_kezan_kablooey_bombs : public SpellScriptLoader
+{
+public:
+    spell_kezan_kablooey_bombs() : SpellScriptLoader("spell_kezan_kablooey_bombs") { }
+    class Script : public SpellScript
+    {
+        PrepareSpellScript(Script);
+        SpellCastResult Check()
+        {
+            return KezanKajamite::Active(GetCaster()->ToPlayer()) ?
+                SpellCastResult::SPELL_CAST_OK : SpellCastResult::SPELL_FAILED_NOT_HERE;
+        }
+        void Deposits(std::list<WorldObject*>& targets)
+        {
+            targets.remove_if([](WorldObject* object)
+            {
+                GameObject* deposit = object->ToGameObject();
+                return !deposit || deposit->GetEntry() != KezanKajamite::Deposit ||
+                    !deposit->isSpawned() || deposit->getLootState() != LootState::GO_READY;
+            });
+        }
+        void Trolls(std::list<WorldObject*>& targets)
+        {
+            targets.remove_if([](WorldObject* object)
+            {
+                Creature* troll = object->ToCreature();
+                return !troll || troll->GetEntry() != KezanKajamite::Troll;
+            });
+        }
+        void Break(SpellEffIndex effIndex)
+        {
+            PreventHitDefaultEffect(effIndex);
+            Player* player = GetCaster()->ToPlayer();
+            GameObject* deposit = GetHitGObj();
+            if (!KezanKajamite::Active(player) || !deposit ||
+                deposit->GetEntry() != KezanKajamite::Deposit || !deposit->isSpawned() ||
+                deposit->getLootState() != LootState::GO_READY)
+                return;
+            // Retail breaks a deposit into three individually lootable quest chunks.
+            // Use normal chest loot so inventory, quest counters and turn-in stay native.
+            std::vector<GameObject*> chunks;
+            for (uint32 i = 0; i < 3; ++i)
+            {
+                Position position;
+                float angle = deposit->GetOrientation() + float(i) * 2.0943951f;
+                deposit->GetFirstCollisionPosition(position, 2.5f, float(i) * 2.0943951f);
+                GameObject* chunk = player->SummonGameObject(KezanKajamite::Chunk,
+                    position.GetPositionX(), position.GetPositionY(), position.GetPositionZ(), angle,
+                    0.0f, 0.0f, std::sin(angle * 0.5f), std::cos(angle * 0.5f), 120);
+                if (!chunk)
+                {
+                    for (GameObject* created : chunks) created->Delete();
+                    return; // A failed summon must not consume the deposit.
+                }
+                chunks.push_back(chunk);
+            }
+            // Hide immediately and retain the database respawn timer.
+            deposit->ForcedDespawn();
+        }
+        void Stun(SpellEffIndex)
+        {
+            if (!KezanKajamite::Active(GetCaster()->ToPlayer())) return;
+            if (Creature* troll = GetHitCreature())
+                if (troll->GetEntry() == KezanKajamite::Troll)
+                    GetCaster()->CastSpell(troll, 67685, true);
+        }
+        void Register() OVERRIDE
+        {
+            OnCheckCast += SpellCheckCastFn(Script::Check);
+            OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(Script::Deposits, EFFECT_0, TARGET_GAMEOBJECT_DEST_AREA);
+            OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(Script::Trolls, EFFECT_1, TARGET_UNIT_DEST_AREA_ENEMY);
+            OnEffectHitTarget += SpellEffectFn(Script::Break, EFFECT_0, SPELL_EFFECT_ACTIVATE_OBJECT);
+            OnEffectHitTarget += SpellEffectFn(Script::Stun, EFFECT_1, SPELL_EFFECT_DUMMY);
+        }
+    };
+    SpellScript* GetSpellScript() const OVERRIDE { return new Script(); }
+};
+
+class npc_kezan_villa_patrol : public CreatureScript
+{
+public:
+    npc_kezan_villa_patrol() : CreatureScript("npc_kezan_villa_patrol") { }
+    struct AI : SmartAI
+    {
+        explicit AI(Creature* creature) : SmartAI(creature) { }
+        uint32 perception = 250;
+        void UpdateAI(uint32 diff) OVERRIDE
+        {
+            SmartAI::UpdateAI(diff);
+            if (!me->IsAlive() || me->IsInCombat() || me->HasUnitState(UNIT_STATE_SIGHTLESS))
+                return;
+            if (perception > diff) { perception -= diff; return; }
+            perception = 250;
+            // Grid relocation notifiers only notify aggressive creatures. These
+            // patrols remain passive so their SmartAI quest and cap conditions
+            // decide who may be exposed or attacked. Also detect stationary players.
+            std::list<Player*> players;
+            me->GetPlayerListInGrid(players, 30.0f);
+            for (Player* player : players)
+            {
+                if (!player->IsAlive() || player->IsInFlight()) continue;
+                if (me->CanSeeOrDetect(player, false, true) && me->IsWithinLOSInMap(player))
+                    MoveInLineOfSight_Safe(player);
+                if (me->IsInCombat()) break;
+            }
+        }
+    };
+    CreatureAI* GetAI(Creature* creature) const OVERRIDE { return new AI(creature); }
+};
+
+
+namespace KezanWaltz
+{
+    uint32 const Quest = 14123;
+    uint32 const Villa = 4768;
+    uint32 const Cap = 67435;
+    uint32 const Disguise = 75098;
+    uint32 const Actor = 48925;
+    uint32 const Vehicle = 1362;
+    bool Active(Player const* player)
+    {
+        QuestStatus status = player->GetQuestStatus(Quest);
+        return player->IsInWorld() && player->IsAlive() && Kezan::InCity(player) &&
+            player->getRace() == RACE_GOBLIN && player->GetAreaId() == Villa &&
+            (status == QUEST_STATUS_INCOMPLETE || status == QUEST_STATUS_COMPLETE) &&
+            !player->IsInCombat() && !player->IsMounted() && !player->GetVehicle();
+    }
+}
+
+class player_kezan_mook_disguise : public PlayerScript
+{
+public:
+    player_kezan_mook_disguise() : PlayerScript("player_kezan_mook_disguise") { }
+    struct Scene { uint32 tick = 0; uint32 beam = 0; uint64 actor = 0; bool visible = false; };
+    std::map<uint64, Scene> scenes;
+    void Clear(Player* player)
+    {
+        auto scene = scenes.find(player->GetGUID());
+        if (scene != scenes.end())
+        {
+            if (Creature* actor = ObjectAccessor::GetCreature(*player, scene->second.actor))
+                actor->DespawnOrUnsummon();
+            scenes.erase(scene);
+        }
+        // Removing the cap also removes its cosmetic passenger vehicle kit.
+        player->RemoveAura(KezanWaltz::Cap);
+    }
+    void Refresh(Player* player)
+    {
+        if (!KezanWaltz::Active(player)) { Clear(player); return; }
+        Vehicle* kit = player->GetVehicleKit();
+        // Do not replace an unrelated passenger kit or board the player into a mount.
+        if (kit && kit->GetVehicleInfo()->m_ID != KezanWaltz::Vehicle) { Clear(player); return; }
+        if (!player->HasAura(KezanWaltz::Cap) || !kit)
+        {
+            Clear(player);
+            player->CastSpell(player, KezanWaltz::Cap, true);
+            kit = player->GetVehicleKit();
+        }
+        if (!kit || kit->GetVehicleInfo()->m_ID != KezanWaltz::Vehicle) return;
+        Scene& scene = scenes[player->GetGUID()];
+        if (Creature* actor = ObjectAccessor::GetCreature(*player, scene.actor))
+        {
+            if (actor->IsAlive() && actor->GetVehicleBase() == player)
+            {
+                if (!scene.visible)
+                {
+                    // Publish the actor only after its deferred vehicle join completes.
+                    // Its create update must contain the player's transport GUID and seat.
+                    actor->SetVisible(true);
+                    actor->CastSpell(actor, KezanWaltz::Disguise, true);
+                    scene.visible = true;
+                    PublishMovement(player);
+                }
+                return;
+            }
+            actor->DespawnOrUnsummon();
+            scene.actor = 0;
+        }
+        if (kit->GetPassenger(0)) return;
+        if (TempSummon* actor = player->SummonCreature(KezanWaltz::Actor,
+            *player, TempSummonType::TEMPSUMMON_MANUAL_DESPAWN))
+        {
+            scene.actor = actor->GetGUID();
+            scene.visible = false;
+            actor->SetVisible(false);
+            actor->SetReactState(REACT_PASSIVE);
+            actor->EnterVehicle(player, 0);
+        }
+    }
+    void PublishMovement(Player* player)
+    {
+        if (!KezanWaltz::Active(player)) return;
+        auto scene = scenes.find(player->GetGUID());
+        if (scene == scenes.end() || !scene->second.visible) return;
+        Creature* actor = ObjectAccessor::GetCreature(*player, scene->second.actor);
+        if (!actor || !actor->IsAlive() || actor->GetVehicleBase() != player) return;
+        // Relocation alone updates the server grid. Publish the passenger's current
+        // position and transport attachment to observers, including the local driver.
+        WorldPacket movement(SMSG_PLAYER_MOVE);
+        actor->WriteMovementInfo(movement);
+        actor->SendMessageToSet(&movement, true);
+    }
+    void OnMovementApplied(Player* player, Unit* mover, MovementInfo const&, uint16) OVERRIDE
+    {
+        if (mover == player) PublishMovement(player);
+    }
+    void OnLogin(Player* player, bool) OVERRIDE { Clear(player); }
+    void OnLogout(Player* player) OVERRIDE { Clear(player); }
+    void OnQuestAdd(Player* player, Quest const* quest) OVERRIDE
+    {
+        if (quest->GetQuestId() == KezanWaltz::Quest) Refresh(player);
+    }
+    void OnQuestReward(Player* player, Quest const* quest, Object*) OVERRIDE
+    {
+        if (quest->GetQuestId() == KezanWaltz::Quest) Clear(player);
+    }
+    void OnUpdate(Player* player, uint32 diff) OVERRIDE
+    {
+        if (!KezanWaltz::Active(player))
+        {
+            if (scenes.count(player->GetGUID()) || player->HasAura(KezanWaltz::Cap)) Clear(player);
+            return;
+        }
+        Scene& scene = scenes[player->GetGUID()];
+        scene.tick += diff;
+        if (scene.tick < 500) return;
+        scene.tick = 0;
+        Refresh(player);
+        auto current = scenes.find(player->GetGUID());
+        if (current == scenes.end()) return;
+        if (++current->second.beam < 2) return;
+        current->second.beam = 0;
+        // The retail cap projects a mook actor and pulses beams to its attachments.
+        if (Creature* actor = ObjectAccessor::GetCreature(*player, current->second.actor))
+            if (actor->GetVehicleBase() == player)
+            {
+                uint32 const beams[] = {66999, 91234, 91235, 91236, 91237};
+                player->CastSpell(actor, beams[urand(0, 4)], true);
+            }
+    }
+};
+
+class spell_kezan_mook_cap : public SpellScriptLoader
+{
+public:
+    spell_kezan_mook_cap() : SpellScriptLoader("spell_kezan_mook_cap") { }
+    class Script : public AuraScript
+    {
+        PrepareAuraScript(Script)
+        void Tick(AuraEffect const*)
+        {
+            // The old trigger (70467) has no Spell.dbc entry in 5.4.8.
+            // The quest player script maintains the retail cosmetic passenger instead.
+            PreventDefaultAction();
+        }
+        void Register() OVERRIDE
+        {
+            OnEffectPeriodic += AuraEffectPeriodicFn(Script::Tick, EFFECT_2, SPELL_AURA_PERIODIC_TRIGGER_SPELL);
+        }
+    };
+    AuraScript* GetAuraScript() const OVERRIDE { return new Script(); }
+};
+
+
+namespace KezanServices
+{
+    bool MayVisitVinny(Player const* player)
+    {
+        // Souvenir sales belong to the eruption/wealth-gathering stage, before evacuation.
+        return player && Kezan::InCity(player) && player->GetQuestRewardStatus(14120) &&
+            !player->GetQuestRewardStatus(14125) && !player->GetQuestRewardStatus(14126);
+    }
+}
+
+class npc_kezan_vinny_slapchop : public CreatureScript
+{
+public:
+    npc_kezan_vinny_slapchop() : CreatureScript("npc_kezan_vinny_slapchop") { }
+    struct AI : ScriptedAI
+    {
+        explicit AI(Creature* creature) : ScriptedAI(creature) { }
+        uint32 visibilityTimer = 1000;
+        bool CanBeSeenBy(Player const* player) const OVERRIDE
+        {
+            return KezanServices::MayVisitVinny(player);
+        }
+        void UpdateAI(uint32 diff) OVERRIDE
+        {
+            // Quest rewards and GM quest resets can change visibility without moving grids.
+            if (visibilityTimer > diff) { visibilityTimer -= diff; return; }
+            visibilityTimer = 1000;
+            me->UpdateObjectVisibility();
+        }
+    };
+    CreatureAI* GetAI(Creature* creature) const OVERRIDE { return new AI(creature); }
+    bool OnGossipHello(Player* player, Creature*) OVERRIDE
+    {
+        if (KezanServices::MayVisitVinny(player))
+            return false; // Keep the native vendor gossip and inventory path.
+        player->CLOSE_GOSSIP_MENU();
+        return true;
+    }
+};
+
 class player_kezan_opening : public PlayerScript
 {
 public:
@@ -2140,5 +2474,12 @@ void AddSC_kezan()
     new spell_kezan_bank_tool();
     new spell_kezan_bank_reward();
     new player_kezan_bank();
+    new go_kezan_kajamite_deposit();
+    new go_kezan_kajamite_chunk();
+    new spell_kezan_kablooey_bombs();
+    new npc_kezan_villa_patrol();
+    new player_kezan_mook_disguise();
+    new spell_kezan_mook_cap();
+    new npc_kezan_vinny_slapchop();
     new player_kezan_opening();
 }
