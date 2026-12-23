@@ -7,6 +7,7 @@
 #include "Group.h"
 #include "Log.h"
 #include "LootCount.h"
+#include "LootGroupRoll.h"
 #include "LootMgr.h"
 #include "LootPacketEncoding.h"
 #include "ObjectDefines.h"
@@ -1221,23 +1222,11 @@ void LootTemplate::LootGroup::AddEntry(LootStoreItem* item)
 LootStoreItem const* LootTemplate::LootGroup::Roll(Loot& loot, uint16 lootMode) const
 {
     LootStoreItemList possibleLoot = ExplicitlyChanced;
-    possibleLoot.remove_if(LootGroupInvalidSelector(loot, lootMode));
+    possibleLoot.remove_if([lootMode](LootStoreItem const* item) { return !(item->lootmode & lootMode); });
 
-    if (!possibleLoot.empty())                             // First explicitly chanced entries are checked
-    {
-        float roll = (float)rand_chance();
-
-        for (LootStoreItemList::const_iterator itr = possibleLoot.begin(); itr != possibleLoot.end(); ++itr)   // check each explicitly chanced entry in the template and modify its chance based on quality.
-        {
-            LootStoreItem* item = *itr;
-            if (item->chance >= 100.0f)
-                return item;
-
-            roll -= item->chance;
-            if (roll < 0)
-                return item;
-        }
-    }
+    // First explicitly chanced entries are checked; the loot mode is filtered above, so the selector only finds duplicates here
+    if (LootStoreItem const* item = Skyfire::Looting::PickExplicitlyChanced(possibleLoot, LootGroupInvalidSelector(loot, lootMode), (float)rand_chance()))
+        return item;
 
     possibleLoot = EqualChanced;
     possibleLoot.remove_if(LootGroupInvalidSelector(loot, lootMode));
