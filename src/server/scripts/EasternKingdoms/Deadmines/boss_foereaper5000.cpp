@@ -126,6 +126,7 @@ class boss_foereaper5000 : public CreatureScript
                 bOverdrive = false;
                 harvestTargetGuid = 0;
                 me->SetReactState(REACT_AGGRESSIVE);
+                me->GetMap()->SetWorldState(WORLDSTATE_PROTOTYPE_PRODIGY, 1); // a new try may earn it again
             }
 
             void UpdateAI(uint32 diff) OVERRIDE
