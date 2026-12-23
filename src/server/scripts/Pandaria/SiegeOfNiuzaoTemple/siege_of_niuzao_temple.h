@@ -59,7 +59,7 @@ enum GameObjectIds
     GO_HARDENED_RESIN   = 213174  // after Jin'bak
 };
 
-enum WorldStates
+enum VojakWorldStates
 {
     WORLDSTATE_WHERE_IS_MY_AIR_SUPPORT  = 11982 // 1 once the Amberwing is dead, read when Vo'jak dies
 };
