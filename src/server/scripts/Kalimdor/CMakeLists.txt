@@ -118,6 +118,7 @@ set(scripts_STAT_SRCS
   Kalimdor/HallsOfOrigination/boss_anraphet.cpp
   Kalimdor/Firelands/instance_firelands.cpp
   Kalimdor/Firelands/firelands.h
+  Kalimdor/Firelands/firelands.cpp
   Kalimdor/Firelands/boss_alysrazor.cpp
 )
 

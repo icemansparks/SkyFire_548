@@ -327,6 +327,7 @@ void AddSC_boss_temple_guardian_anhuur();
 void AddSC_boss_earthrager_ptah();
 void AddSC_boss_anraphet();
 void AddSC_instance_firelands();               //Firelands
+void AddSC_firelands();
 void AddSC_boss_alysrazor();
 
 void AddSC_ashenvale();
@@ -624,6 +625,7 @@ void AddSC_zangarmarsh();
 
 // Maelstrom
 void AddSC_kezan();
+void AddSC_lost_isles();
 
 // Events
 void AddSC_event_childrens_week();
@@ -1049,6 +1051,7 @@ void AddKalimdorScripts()
     AddSC_boss_anraphet();
 
     AddSC_instance_firelands();               //Firelands
+    AddSC_firelands();
     AddSC_boss_alysrazor();
 #endif
 }
@@ -1341,6 +1344,7 @@ void AddMaelstromScripts()
 {
 #ifdef SCRIPTS
     AddSC_kezan();
+    AddSC_lost_isles();
 #endif
 }
 
