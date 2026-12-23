@@ -1161,6 +1161,17 @@ static bool IsSpellKeyForTargetLock(Player* player, uint64 targetGuid, uint32 sp
     return false;
 }
 
+// True when an aura on the player hands the client spellId as its next cast (a picked up explosive
+// or totem to throw). The player never learns that spell.
+static bool IsNextSpellOfHeldAura(Player* player, uint32 spellId)
+{
+    for (AuraEffect const* aurEff : player->GetAuraEffectsByType(SPELL_AURA_MOD_NEXT_SPELL))
+        if (aurEff->GetSpellInfo()->Effects[aurEff->GetEffIndex()].TriggerSpell == spellId)
+            return true;
+
+    return false;
+}
+
 bool ValidateCastSource(WorldPacket& recvPacket, Player* player, Unit*& caster, SpellInfo const* spellInfo, uint32 spellId, uint64 targetGuid)
 {
     if (caster->GetTypeId() == TypeID::TYPEID_UNIT && !caster->ToCreature()->HasSpell(spellId))
@@ -1178,11 +1189,11 @@ bool ValidateCastSource(WorldPacket& recvPacket, Player* player, Unit*& caster, 
 
     if (caster->GetTypeId() == TypeID::TYPEID_PLAYER && !caster->ToPlayer()->HasActiveSpell(spellId))
     {
-        // Archaeology solves are cast from the journal UI, not the spellbook, and a spell-key lock
-        // is opened with the lock's own spell.
+        // Archaeology solves are cast from the journal UI, not the spellbook, a spell-key lock
+        // is opened with the lock's own spell, and an aura can hand out the next spell.
         Player* casterPlayer = caster->ToPlayer();
         bool const researchSolve = spellInfo->ResearchProject && casterPlayer->HasResearchingProject(spellInfo->ResearchProject);
-        if (!researchSolve && !IsSpellKeyForTargetLock(casterPlayer, targetGuid, spellId))
+        if (!researchSolve && !IsSpellKeyForTargetLock(casterPlayer, targetGuid, spellId) && !IsNextSpellOfHeldAura(casterPlayer, spellId))
         {
             recvPacket.rfinish(); // prevent spam at ignore packet
             return false;
