@@ -188,6 +188,22 @@ namespace
         return passed;
     }
 
+    bool TestMovementForceEndsWhenLeavingTheMap()
+    {
+        std::string const playerSource = ReadFile("src/server/game/Entities/Player/Player.cpp");
+
+        std::string::size_type const begin = playerSource.find("\nvoid Player::RemoveFromWorld()\n");
+        if (!Expect(begin != std::string::npos, "Player::RemoveFromWorld should exist"))
+            return false;
+
+        std::string const body = playerSource.substr(begin, playerSource.find("\n}\n", begin) - begin);
+        std::string::size_type const release = body.find("\n        SendApplyMovementForce(false, *this);\n");
+        std::string::size_type const leave = body.find("\n    Unit::RemoveFromWorld();\n");
+
+        return Expect(leave != std::string::npos && release < leave,
+            "A player leaving the map should end an active movement force while still in the world");
+    }
+
     bool TestSplineMoveCollisionEnableOpcodeMapping()
     {
         std::string const opcodesHeader = ReadFile("src/server/game/Server/Protocol/Opcodes.h");
@@ -241,6 +257,7 @@ int main()
         && TestCompoundStateOpcodeMapping()
         && TestUpdateApplyMovementForceOpcodeMapping()
         && TestUpdateRemoveMovementForceOpcodeMapping()
+        && TestMovementForceEndsWhenLeavingTheMap()
         && TestSplineMoveCollisionEnableOpcodeMapping()
         && TestSplineMoveCollisionDisableOpcodeMapping();
     std::cout << (passed ? "Movement opcode table tests passed" : "Movement opcode table tests failed") << std::endl;

@@ -2500,6 +2500,9 @@ void Player::RemoveFromWorld()
         GetBattlePetMgr()->UnSummonCurrentBattlePet(true);
         UnsummonPetTemporaryIfAny();
 
+        // An areatrigger only finds players on its own map, so it cannot end its push once the player left.
+        SendApplyMovementForce(false, *this);
+
         sOutdoorPvPMgr->HandlePlayerLeaveZone(this, m_zoneUpdateId);
         sBattlefieldMgr->HandlePlayerLeaveZone(this, m_zoneUpdateId);
     }
