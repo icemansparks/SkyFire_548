@@ -13177,6 +13177,9 @@ bool Player::LoadFromDB(uint32 guid, SQLQueryHolder* holder)
     _LoadQuestStatusRewarded(holder->GetPreparedResult(PLAYER_LOGIN_QUERY_LOAD_QUEST_STATUS_REW));
     _LoadDailyQuestStatus(holder->GetPreparedResult(PLAYER_LOGIN_QUERY_LOAD_DAILY_QUEST_STATUS));
     _LoadWeeklyQuestStatus(holder->GetPreparedResult(PLAYER_LOGIN_QUERY_LOAD_WEEKLY_QUEST_STATUS));
+    _LoadAccountQuestStatus(holder->GetPreparedResult(PLAYER_LOGIN_QUERY_LOAD_ACCOUNT_QUEST_REW),
+        holder->GetPreparedResult(PLAYER_LOGIN_QUERY_LOAD_ACCOUNT_DAILY_QUESTS),
+        holder->GetPreparedResult(PLAYER_LOGIN_QUERY_LOAD_ACCOUNT_WEEKLY_QUESTS));
     _LoadSeasonalQuestStatus(holder->GetPreparedResult(PLAYER_LOGIN_QUERY_LOAD_SEASONAL_QUEST_STATUS));
     _LoadMonthlyQuestStatus(holder->GetPreparedResult(PLAYER_LOGIN_QUERY_LOAD_MONTHLY_QUEST_STATUS));
     _LoadRandomBGStatus(holder->GetPreparedResult(PLAYER_LOGIN_QUERY_LOAD_RANDOM_BG));
@@ -14157,13 +14160,8 @@ void Player::_LoadQuestStatusRewarded(PreparedQueryResult result)
     }
 }
 
-void Player::_LoadDailyQuestStatus(PreparedQueryResult result)
+time_t Player::GetLastDailyQuestReset()
 {
-    m_dailyQuestStatus.Reset();
-    m_DFQuests.clear();
-    m_lastDailyQuestTime = 0;
-
-    // Filter each character's rows, not the newest row across the realm.
     // Calendar arithmetic preserves the local 06:00 boundary through DST.
     time_t now = time(NULL);
     tm reset;
@@ -14179,6 +14177,17 @@ void Player::_LoadDailyQuestStatus(PreparedQueryResult result)
         reset.tm_isdst = -1;
         lastReset = mktime(&reset);
     }
+    return lastReset;
+}
+
+void Player::_LoadDailyQuestStatus(PreparedQueryResult result)
+{
+    m_dailyQuestStatus.Reset();
+    m_DFQuests.clear();
+    m_lastDailyQuestTime = 0;
+
+    // Filter each character's rows, not the newest row across the realm.
+    time_t lastReset = GetLastDailyQuestReset();
 
     if (result)
     {
@@ -19301,7 +19310,7 @@ void Player::SetMoney(uint64 value)
 
 bool Player::IsQuestRewarded(uint32 quest_id) const
 {
-    return m_RewardedQuests.find(quest_id) != m_RewardedQuests.end();
+    return m_RewardedQuests.find(quest_id) != m_RewardedQuests.end() || m_accountQuestStatus.IsRewarded(quest_id);
 }
 
 Unit* Player::GetSelectedUnit() const
@@ -20112,6 +20121,7 @@ void Player::SetMonthlyQuestStatus(uint32 quest_id)
 void Player::ResetDailyQuestStatus()
 {
     m_dailyQuestStatus.Reset();
+    m_accountQuestStatus.ResetDaily();
     m_DFQuests.clear();
 
     // World::ResetDailyQuests deletes the persisted rows for all characters.
@@ -20121,6 +20131,7 @@ void Player::ResetDailyQuestStatus()
 
 void Player::ResetWeeklyQuestStatus()
 {
+    m_accountQuestStatus.ResetWeekly();
     if (m_weeklyquests.empty())
         return;
 

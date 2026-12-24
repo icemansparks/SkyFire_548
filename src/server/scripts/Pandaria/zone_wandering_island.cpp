@@ -6,6 +6,7 @@
 #include "ScriptMgr.h"
 #include "ScriptedCreature.h"
 #include "ScriptedGossip.h"
+#include "SmartAI.h"
 #include "Player.h"
 #include "Spell.h"
 #include "SpellScript.h"
@@ -2521,8 +2522,51 @@ class npc_jaomin_ro : public CreatureScript
         }
 };
 
+// Retail introduces each turn-in actor only after its lesson is complete.
+// Other copies of entry 53566 serve earlier and later lessons at different sites.
+class npc_master_shang_xi_training : public CreatureScript
+{
+public:
+    npc_master_shang_xi_training() : CreatureScript("npc_master_shang_xi_training") { }
+
+    struct AI : SmartAI
+    {
+        explicit AI(Creature* creature) : SmartAI(creature)
+        {
+            if (creature->GetMapId() != 860) return;
+            if (creature->GetHomePosition().GetExactDist(1445.49f, 3385.15f, 173.886f) < 3.0f)
+                visibilityQuest = 29524; // Indoor Stifled Pride turn-in.
+            else if (creature->GetHomePosition().GetExactDist(1379.64f, 3217.03f, 141.721f) < 3.0f)
+                visibilityQuest = 29409; // Bridge Disciple's Challenge turn-in.
+        }
+
+        uint32 visibilityQuest = 0;
+        uint32 visibilityTimer = 500;
+
+        bool CanBeSeenBy(Player const* player) const OVERRIDE
+        {
+            return !visibilityQuest || player->GetQuestStatus(visibilityQuest) == QUEST_STATUS_COMPLETE ||
+                player->GetQuestRewardStatus(visibilityQuest);
+        }
+
+        void UpdateAI(uint32 diff) OVERRIDE
+        {
+            SmartAI::UpdateAI(diff);
+            if (!visibilityQuest) return;
+            // Completion and abandonment can change visibility while both players
+            // stand still. Re-evaluate each viewer without despawning a shared NPC.
+            if (visibilityTimer > diff) { visibilityTimer -= diff; return; }
+            visibilityTimer = 500;
+            me->UpdateObjectVisibility();
+        }
+    };
+
+    CreatureAI* GetAI(Creature* creature) const OVERRIDE { return new AI(creature); }
+};
+
 void AddSC_wandering_island()
 {
+    new npc_master_shang_xi_training();
     new npc_hot_air_balloon_vehicle();
     new npc_hot_air_balloon();
     new npc_master_shang_xi_wood_of_staves();

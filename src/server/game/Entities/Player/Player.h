@@ -19,6 +19,7 @@
 #include "QuestDef.h"
 #include "SpellMgr.h"
 #include "Unit.h"
+#include "AccountQuestStatus.h"
 #include "DailyQuestStatus.h"
 #include "WorldSession.h"
 
@@ -925,6 +926,9 @@ enum PlayerLoginQueryIndex
     PLAYER_LOGIN_QUERY_LOAD_RESEARCH_PROJECTS = 41,
     PLAYER_LOGIN_QUERY_LOAD_DEATH_GATE_RETURN,
     PLAYER_LOGIN_QUERY_LOAD_TRANSPORT_RECOVERY,
+    PLAYER_LOGIN_QUERY_LOAD_ACCOUNT_QUEST_REW,
+    PLAYER_LOGIN_QUERY_LOAD_ACCOUNT_DAILY_QUESTS,
+    PLAYER_LOGIN_QUERY_LOAD_ACCOUNT_WEEKLY_QUESTS,
     MAX_PLAYER_LOGIN_QUERY
 };
 
@@ -2951,6 +2955,7 @@ public:
     typedef std::set<uint32> DFQuestsDoneList;
     DFQuestsDoneList m_DFQuests;
     DailyQuestStatus m_dailyQuestStatus;
+    AccountQuestStatus m_accountQuestStatus;
 
     // Temporarily removed pet cache
     uint32 GetTemporaryUnsummonedPetNumber() const
@@ -3357,8 +3362,11 @@ protected:
     void _LoadQuestStatus(PreparedQueryResult result);
     void _LoadQuestObjectiveStatus(PreparedQueryResult result);
     void _LoadQuestStatusRewarded(PreparedQueryResult result);
+    static time_t GetLastDailyQuestReset();
+    bool IsQuestRewardedOnlyOnAccount(uint32 questId) const;
     void _LoadDailyQuestStatus(PreparedQueryResult result);
     void _LoadWeeklyQuestStatus(PreparedQueryResult result);
+    void _LoadAccountQuestStatus(PreparedQueryResult rewarded, PreparedQueryResult daily, PreparedQueryResult weekly);
     void _LoadMonthlyQuestStatus(PreparedQueryResult result);
     void _LoadSeasonalQuestStatus(PreparedQueryResult result);
     void _LoadRandomBGStatus(PreparedQueryResult result);
