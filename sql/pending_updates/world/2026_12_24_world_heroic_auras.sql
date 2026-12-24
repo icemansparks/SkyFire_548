@@ -27,8 +27,8 @@ UPDATE `creature_template_addon` SET `auras` = '53703' WHERE `entry` = 29229; --
 UPDATE `creature_template_addon` SET `auras` = '56623' WHERE `entry` = 30389; -- Crypt Reaver: Virulent Poison, TDB 335
 UPDATE `creature_template_addon` SET `auras` = '59143' WHERE `entry` = 30967; -- Hardened Steel Reaver: Dull Weapons, AzerothCore
 UPDATE `creature_template_addon` SET `auras` = '59140' WHERE `entry` = 30964; -- Blistering Steamrager: Scald, AzerothCore
-UPDATE `creature_template_addon` SET `auras` = '52898' WHERE `entry` = 30980; -- Titanium Siegebreaker: Spell Damping, AzerothCore; 16245 is the pose of a statue nobody wakes here
-UPDATE `creature_template_addon` SET `auras` = '52881' WHERE `entry` = 30982; -- Titanium Thunderer: Counterattack, AzerothCore; 16245 as above
+UPDATE `creature_template_addon` SET `auras` = '16245 52898' WHERE `entry` = 30980; -- Titanium Siegebreaker: the statue's pose as in normal, Spell Damping from AzerothCore
+UPDATE `creature_template_addon` SET `auras` = '16245 52881' WHERE `entry` = 30982; -- Titanium Thunderer: the statue's pose as in normal, Counterattack from AzerothCore
 UPDATE `creature_template_addon` SET `auras` = '58944' WHERE `entry` = 30998; -- Onyx Blaze Mistress: Devotion Aura, AzerothCore
 UPDATE `creature_template_addon` SET `auras` = '58944' WHERE `entry` = 30999; -- Onyx Brood General: Devotion Aura, AzerothCore
 UPDATE `creature_template_addon` SET `auras` = '58944' WHERE `entry` = 31000; -- Onyx Flight Captain: Devotion Aura, AzerothCore
