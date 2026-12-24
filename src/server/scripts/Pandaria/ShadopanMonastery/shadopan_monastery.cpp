@@ -20,7 +20,15 @@
 
 #include "ScriptMgr.h"
 #include "ScriptedCreature.h"
+#include "SpellAuraEffects.h"
+#include "SpellScript.h"
 #include "shadopan_monastery.h"
+
+enum PurificationRitualSpells
+{
+    SPELL_APPARITIONS           = 111698,
+    SPELL_APPARITIONS_SHIELD    = 112060
+};
 
 class npc_shadopan_ambusher : public CreatureScript
 {
@@ -762,7 +770,6 @@ class npc_residual_hatred : public CreatureScript
             SPELL_CURSE_OF_AGONY    = 112999,
             SPELL_RING_OF_MALICE    = 112932,
             SPELL_SHADOW_BOLT       = 112998,
-            SPELL_APPARATIONS       = 111698,
         };
 
         enum eEvents
@@ -792,7 +799,7 @@ class npc_residual_hatred : public CreatureScript
 
             void DamageTaken(Unit* /*attacker*/, uint32& damage) OVERRIDE
             {
-                if (damage >= me->GetHealth() && me->HasAura(SPELL_APPARATIONS))
+                if (damage >= me->GetHealth() && me->HasAura(SPELL_APPARITIONS_SHIELD))
                     damage = 0;
             }
 
@@ -843,7 +850,6 @@ class npc_vistige_of_hatred : public CreatureScript
             SPELL_BLACK_CLEAVE      = 113020,
             SPELL_DEATH_GRIP        = 113021,
             SPELL_TOUCH_OF_WEAKNESS = 113022,
-            SPELL_APPARATIONS       = 111698,
         };
 
         enum eEvents
@@ -873,7 +879,7 @@ class npc_vistige_of_hatred : public CreatureScript
 
             void DamageTaken(Unit* /*attacker*/, uint32& damage) OVERRIDE
             {
-                if (damage >= me->GetHealth() && me->HasAura(SPELL_APPARATIONS))
+                if (damage >= me->GetHealth() && me->HasAura(SPELL_APPARITIONS_SHIELD))
                     damage = 0;
             }
 
@@ -922,7 +928,6 @@ class npc_fragment_of_hatred : public CreatureScript
         enum eSpells
         {
             SPELL_SINISTER_STRIKE  = 112931,
-            SPELL_APPARATIONS      = 111698,
         };
 
         enum eEvents
@@ -948,7 +953,7 @@ class npc_fragment_of_hatred : public CreatureScript
 
             void DamageTaken(Unit* /*attacker*/, uint32& damage) OVERRIDE
             {
-                if (damage >= me->GetHealth() && me->HasAura(SPELL_APPARATIONS))
+                if (damage >= me->GetHealth() && me->HasAura(SPELL_APPARITIONS_SHIELD))
                     damage = 0;
             }
 
@@ -995,6 +1000,106 @@ class npc_hateful_essence : public CreatureScript
             return new npc_hateful_essenceAI(creature);
         }
 };
+
+// 112060 - Apparitions: the shield a Slain Shado-Pan Defender (111698) renews on the spirits of his group every 3 seconds.
+class spell_shadopan_apparitions : public SpellScriptLoader
+{
+    public:
+        spell_shadopan_apparitions() : SpellScriptLoader("spell_shadopan_apparitions") { }
+
+        class spell_shadopan_apparitions_SpellScript : public SpellScript
+        {
+            PrepareSpellScript(spell_shadopan_apparitions_SpellScript);
+
+            void FilterTargets(std::list<WorldObject*>& targets)
+            {
+                Unit* defender = GetCaster();
+
+                // The spirits of his group spawn up to 16 yards from him, the next group 50 yards away. The spawn point counts, so
+                // a spirit dragged away from him keeps the shield.
+                targets.remove_if([defender](WorldObject* target)
+                {
+                    Creature* spirit = target->ToCreature();
+                    if (!spirit)
+                        return true;
+
+                    float x, y, z;
+                    spirit->GetRespawnPosition(x, y, z);
+                    return defender->GetDistance(x, y, z) > 30.0f;
+                });
+            }
+
+            void Register() OVERRIDE
+            {
+                OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(spell_shadopan_apparitions_SpellScript::FilterTargets, EFFECT_0, TARGET_UNIT_SRC_AREA_ENTRY);
+            }
+        };
+
+        class spell_shadopan_apparitions_AuraScript : public AuraScript
+        {
+            PrepareAuraScript(spell_shadopan_apparitions_AuraScript);
+
+            void CalculateAmount(AuraEffect const* /*aurEff*/, int32& amount, bool& canBeRecalculated)
+            {
+                // A shield without a limit: a spirit cannot be defeated before the ritual.
+                amount = -1;
+                canBeRecalculated = false;
+            }
+
+            void Absorb(AuraEffect* /*aurEff*/, DamageInfo& dmgInfo, uint32& absorbAmount)
+            {
+                absorbAmount = dmgInfo.GetDamage();
+            }
+
+            void Register() OVERRIDE
+            {
+                DoEffectCalcAmount += AuraEffectCalcAmountFn(spell_shadopan_apparitions_AuraScript::CalculateAmount, EFFECT_0, SPELL_AURA_SCHOOL_ABSORB);
+                OnEffectAbsorb += AuraEffectAbsorbFn(spell_shadopan_apparitions_AuraScript::Absorb, EFFECT_0);
+            }
+        };
+
+        SpellScript* GetSpellScript() const OVERRIDE
+        {
+            return new spell_shadopan_apparitions_SpellScript();
+        }
+
+        AuraScript* GetAuraScript() const OVERRIDE
+        {
+            return new spell_shadopan_apparitions_AuraScript();
+        }
+};
+
+// 111690 - Purification Ritual: lays the defender to rest, so he no longer shields the spirits.
+class spell_purification_ritual : public SpellScriptLoader
+{
+    public:
+        spell_purification_ritual() : SpellScriptLoader("spell_purification_ritual") { }
+
+        class spell_purification_ritual_AuraScript : public AuraScript
+        {
+            PrepareAuraScript(spell_purification_ritual_AuraScript);
+
+            void OnApply(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+            {
+                if (Creature* defender = GetTarget()->ToCreature())
+                {
+                    defender->RemoveAurasDueToSpell(SPELL_APPARITIONS);
+                    defender->RemoveFlag(UNIT_FIELD_NPC_FLAGS, UNIT_NPC_FLAG_SPELLCLICK);
+                }
+            }
+
+            void Register() OVERRIDE
+            {
+                OnEffectApply += AuraEffectApplyFn(spell_purification_ritual_AuraScript::OnApply, EFFECT_0, SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL);
+            }
+        };
+
+        AuraScript* GetAuraScript() const OVERRIDE
+        {
+            return new spell_purification_ritual_AuraScript();
+        }
+};
+
 class AreaTrigger_at_shadopan_archery : public AreaTriggerScript
 {
     public:
@@ -1053,5 +1158,7 @@ void AddSC_shadopan_monastery()
     new npc_vistige_of_hatred();
     new npc_fragment_of_hatred();
     new npc_hateful_essence();
+    new spell_shadopan_apparitions();
+    new spell_purification_ritual();
     new AreaTrigger_at_shadopan_archery();
 }

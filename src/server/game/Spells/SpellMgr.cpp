@@ -3639,6 +3639,11 @@ void SpellMgr::LoadSpellInfoCorrections()
                     if (spellInfo->Effects[i].Effect == SPELL_EFFECT_SUMMON)
                         spellInfo->Effects[i].TargetA = SpellImplicitTargetInfo(TARGET_DEST_TARGET_ANY);
                 break;
+            // Shado-Pan Monastery
+            case 115630: // Weakened Defenses
+                // the tooltip says it reduces armor, the client data value is +5
+                spellInfo->Effects[EFFECT_0].BasePoints = -5;
+                break;
             default:
                 break;
         }
