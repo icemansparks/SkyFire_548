@@ -11,7 +11,7 @@
 -- 69 spawns of 20 types. Paired spawns that keep standing:
 -- 18 invisible trigger
 -- 2 C++ script guard_generic
--- 1 route starts more than 30 yd away
+-- 1 route passes nowhere within 30 yd
 
 UPDATE `creature` SET `MovementType`=2, `spawndist`=0 WHERE `MovementType`=0 AND (`guid`,`id`) IN (
 (138172,53518),(140420,51346),(148537,3276),(155771,23841),(156036,4968),(156556,3224),(161149,51346),(161410,51346),
