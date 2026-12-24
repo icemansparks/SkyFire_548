@@ -298,7 +298,7 @@ bool Player::CanCompleteQuest(uint32 questId)
         if (!qInfo)
             return false;
 
-        if (!qInfo->IsRepeatable() && m_RewardedQuests.find(questId) != m_RewardedQuests.end())
+        if (!qInfo->IsRepeatable() && IsQuestRewarded(questId))
             return false;                                   // not allow re-complete quest
 
         // Method==0 quests complete on accept (no objectives). Do NOT treat
@@ -1021,7 +1021,7 @@ bool Player::SatisfyQuestPreviousQuest(Quest const* qInfo, bool msg)
         if (qPrevInfo)
         {
             // If any of the positive previous quests completed, return true
-            if (*iter > 0 && m_RewardedQuests.find(prevId) != m_RewardedQuests.end())
+            if (*iter > 0 && IsQuestRewarded(prevId))
             {
                 // skip one-from-all exclusive group
                 if (qPrevInfo->GetExclusiveGroup() >= 0)
@@ -1040,7 +1040,7 @@ bool Player::SatisfyQuestPreviousQuest(Quest const* qInfo, bool msg)
                         continue;
 
                     // alternative quest from group also must be completed and rewarded (reported)
-                    if (m_RewardedQuests.find(exclude_Id) == m_RewardedQuests.end())
+                    if (!IsQuestRewarded(exclude_Id))
                     {
                         if (msg)
                         {
@@ -1259,7 +1259,9 @@ bool Player::SatisfyQuestExclusiveGroup(Quest const* qInfo, bool msg)
         }
 
         // alternative quest already started or completed - but don't check rewarded states if both are repeatable
-        if (GetQuestStatus(exclude_Id) != QUEST_STATUS_NONE || (!(qInfo->IsRepeatable() && Nquest->IsRepeatable()) && (m_RewardedQuests.find(exclude_Id) != m_RewardedQuests.end())))
+        // the other faction's version done on the account does not close this faction's version, which its own chain needs
+        bool otherFactionOnAccount = IsQuestRewardedOnlyOnAccount(exclude_Id) && !SatisfyQuestRace(Nquest, false);
+        if ((GetQuestStatus(exclude_Id) != QUEST_STATUS_NONE && !otherFactionOnAccount) || (!(qInfo->IsRepeatable() && Nquest->IsRepeatable()) && (m_RewardedQuests.find(exclude_Id) != m_RewardedQuests.end())))
         {
             if (msg)
             {
@@ -1276,6 +1278,10 @@ bool Player::SatisfyQuestNextChain(Quest const* qInfo, bool msg)
 {
     uint32 nextQuest = qInfo->GetNextQuestInChain();
     if (!nextQuest)
+        return true;
+
+    // a follow-up only another character of the account finished does not close this quest
+    if (IsQuestRewardedOnlyOnAccount(nextQuest))
         return true;
 
     // next quest in chain already started or completed
@@ -1334,13 +1340,16 @@ bool Player::SatisfyQuestDay(Quest const* qInfo, bool /*msg*/)
         return m_DFQuests.empty();
 
     // MoP removed the total daily-quest cap. Each daily still has its own lockout.
-    return m_dailyQuestStatus.CanTake(qInfo->GetQuestId());
+    return m_dailyQuestStatus.CanTake(qInfo->GetQuestId()) && m_accountQuestStatus.CanTakeDaily(qInfo->GetQuestId());
 }
 
 bool Player::SatisfyQuestWeek(Quest const* qInfo, bool /*msg*/)
 {
-    if (!qInfo->IsWeekly() || m_weeklyquests.empty())
+    if (!qInfo->IsWeekly())
         return true;
+
+    if (!m_accountQuestStatus.CanTakeWeekly(qInfo->GetQuestId()))
+        return false;
 
     // if not found in cooldown list
     return m_weeklyquests.find(qInfo->GetQuestId()) == m_weeklyquests.end();
@@ -1440,7 +1449,7 @@ bool Player::GetQuestRewardStatus(uint32 quest_id) const
     {
         // for repeatable quests: rewarded field is set after first reward only to prevent getting XP more than once
         if (!qInfo->IsRepeatable())
-            return m_RewardedQuests.find(quest_id) != m_RewardedQuests.end();
+            return IsQuestRewarded(quest_id);
 
         return false;
     }
@@ -1456,7 +1465,7 @@ QuestStatus Player::GetQuestStatus(uint32 quest_id) const
             return itr->second.Status;
 
         if (Quest const* qInfo = sObjectMgr->GetQuestTemplate(quest_id))
-            if (!qInfo->IsRepeatable() && m_RewardedQuests.find(quest_id) != m_RewardedQuests.end())
+            if (!qInfo->IsRepeatable() && IsQuestRewarded(quest_id))
                 return QUEST_STATUS_REWARDED;
     }
     return QUEST_STATUS_NONE;

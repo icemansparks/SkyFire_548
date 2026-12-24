@@ -76,6 +76,9 @@ void CharacterDatabaseConnection::DoPrepareStatements()
     PrepareStatement(CHAR_SEL_CHARACTER_QUEST_OBJECTIVE_STATUS, "SELECT `objectiveId`, `amount` FROM `character_queststatus_objective` WHERE guid = ?", CONNECTION_ASYNC);
     PrepareStatement(CHAR_SEL_CHARACTER_DAILYQUESTSTATUS, "SELECT quest, time FROM character_queststatus_daily WHERE guid = ?", CONNECTION_ASYNC);
     PrepareStatement(CHAR_SEL_CHARACTER_WEEKLYQUESTSTATUS, "SELECT quest FROM character_queststatus_weekly WHERE guid = ?", CONNECTION_ASYNC);
+    PrepareStatement(CHAR_SEL_ACCOUNT_QUESTSTATUSREW, "SELECT q.quest FROM characters c JOIN character_queststatus_rewarded q ON q.guid = c.guid WHERE c.account = ? AND c.guid <> ? AND q.active = 1", CONNECTION_ASYNC);
+    PrepareStatement(CHAR_SEL_ACCOUNT_DAILYQUESTSTATUS, "SELECT q.quest, q.time FROM characters c JOIN character_queststatus_daily q ON q.guid = c.guid WHERE c.account = ? AND c.guid <> ?", CONNECTION_ASYNC);
+    PrepareStatement(CHAR_SEL_ACCOUNT_WEEKLYQUESTSTATUS, "SELECT q.quest FROM characters c JOIN character_queststatus_weekly q ON q.guid = c.guid WHERE c.account = ? AND c.guid <> ?", CONNECTION_ASYNC);
     PrepareStatement(CHAR_SEL_CHARACTER_MONTHLYQUESTSTATUS, "SELECT quest FROM character_queststatus_monthly WHERE guid = ?", CONNECTION_ASYNC);
     PrepareStatement(CHAR_SEL_CHARACTER_SEASONALQUESTSTATUS, "SELECT quest, event FROM character_queststatus_seasonal WHERE guid = ?", CONNECTION_ASYNC);
     PrepareStatement(CHAR_INS_CHARACTER_DAILYQUESTSTATUS, "INSERT INTO character_queststatus_daily (guid, quest, time) VALUES (?, ?, ?)", CONNECTION_ASYNC);
