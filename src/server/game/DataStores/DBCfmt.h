@@ -121,7 +121,7 @@ char const SoundEntriesfmt[] = "nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
 char const SpecializationSpellsfmt[] = "diiix";
 
 
-char const SpellAuraOptionsEntryfmt[] = "dxxiiiixx";
+char const SpellAuraOptionsEntryfmt[] = "dxxiiiiix";
 char const SpellAuraRestrictionsEntryfmt[] = "dxxiiiiiiii";
 char const SpellCastingRequirementsEntryfmt[] = "dixxixi";
 char const SpellCastTimefmt[] = "dixx";

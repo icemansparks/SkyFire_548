@@ -6,6 +6,7 @@
 #ifndef SKYFIRE_SPELLAURAS_H
 #define SKYFIRE_SPELLAURAS_H
 
+#include "ProcCooldown.h"
 #include "SpellAuraDefines.h"
 #include "SpellInfo.h"
 #include "Unit.h"
@@ -194,6 +195,7 @@ public:
     // currently proc system functionality is implemented in Unit::ProcDamageAndSpell
     bool IsProcOnCooldown() const;
     void AddProcCooldown(uint32 msec);
+    void ResetProcCooldown() { m_procCooldown.Reset(); }
     bool IsUsingCharges() const { return m_isUsingCharges; }
     void SetUsingCharges(bool val) { m_isUsingCharges = val; }
     void PrepareProcToTrigger(AuraApplication* aurApp, ProcEventInfo& eventInfo);
@@ -253,6 +255,7 @@ protected:
 
     uint8 const m_casterLevel;                          // Aura level (store caster level for correct show level dep amount)
     uint8 m_procCharges;                                // Aura charges (0 for infinite)
+    ProcCooldown m_procCooldown;                        // Shared by all targets of the aura
     uint8 m_stackAmount;                                // Aura stack amount
 
     AuraEffect* m_effects[MAX_SPELL_EFFECTS];

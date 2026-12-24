@@ -635,6 +635,7 @@ SpellInfo::SpellInfo(SpellEntry const* spellEntry, SpellEffectEntry const** effe
     ProcFlags = _options ? _options->procFlags : 0;
     ProcChance = _options ? _options->procChance : 0;
     ProcCharges = _options ? _options->procCharges : 0;
+    ProcCooldown = _options ? _options->procCooldown : 0;
     StackAmount = _options ? _options->StackAmount : 0;
 
     // SpellAuraRestrictionsEntry
