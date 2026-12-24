@@ -5,6 +5,8 @@
 
 #include "ScriptMgr.h"
 #include "InstanceScript.h"
+#include "Player.h"
+#include "ScriptedCreature.h"
 #include "halls_of_lightning.h"
 
 DoorData const doorData[] =
@@ -33,6 +35,8 @@ class instance_halls_of_lightning : public InstanceMapScript
                 LokenGUID            = 0;
 
                 LokenGlobeGUID       = 0;
+
+                HallOfWatchersMask   = 0;
             }
 
             void OnCreatureCreate(Creature* creature) OVERRIDE
@@ -106,6 +110,19 @@ class instance_halls_of_lightning : public InstanceMapScript
                 return true;
             }
 
+            void SetData(uint32 type, uint32 data) OVERRIDE
+            {
+                if (type == DATA_HALL_OF_WATCHERS)
+                    HallOfWatchersMask |= data;
+            }
+
+            uint32 GetData(uint32 type) const OVERRIDE
+            {
+                if (type == DATA_HALL_OF_WATCHERS)
+                    return HallOfWatchersMask;
+                return 0;
+            }
+
             uint64 GetData64(uint32 type) const OVERRIDE
             {
                 switch (type)
@@ -174,6 +191,8 @@ class instance_halls_of_lightning : public InstanceMapScript
             uint64 LokenGUID;
 
             uint64 LokenGlobeGUID;
+
+            uint32 HallOfWatchersMask;
         };
 
         InstanceScript* GetInstanceScript(InstanceMap* map) const OVERRIDE
@@ -182,7 +201,103 @@ class instance_halls_of_lightning : public InstanceMapScript
         }
 };
 
+enum HallOfWatchers
+{
+    SPELL_FREEZE_ANIM         = 16245,
+    SPELL_AWAKEN              = 52875,
+
+    AT_HALL_OF_WATCHERS_1     = 5082,
+    AT_HALL_OF_WATCHERS_2     = 5083,
+    AT_HALL_OF_WATCHERS_3     = 5084
+};
+
+// The statues stand frozen, unselectable and immune in four groups. Each trigger wakes some of the two groups next to it.
+class at_hall_of_watchers : public AreaTriggerScript
+{
+    public:
+        at_hall_of_watchers() : AreaTriggerScript("at_hall_of_watchers") { }
+
+        bool OnTrigger(Player* player, AreaTriggerEntry const* trigger) OVERRIDE
+        {
+            static float const groups[4][2] =
+            {
+                { 1256.571655f, -164.643295f },
+                { 1217.440186f, -164.711990f },
+                { 1178.418945f, -163.393524f },
+                { 1175.898926f, -210.360596f }
+            };
+
+            uint32 triggerBit = 0;
+            uint32 firstGroup = 0;
+            uint32 count = 0;
+
+            switch (trigger->id)
+            {
+                case AT_HALL_OF_WATCHERS_1:
+                    triggerBit = 0x1;
+                    firstGroup = 0;
+                    count = 3;
+                    break;
+                case AT_HALL_OF_WATCHERS_2:
+                    triggerBit = 0x2;
+                    firstGroup = 1;
+                    count = 3;
+                    break;
+                case AT_HALL_OF_WATCHERS_3:
+                    triggerBit = 0x4;
+                    firstGroup = 2;
+                    count = 4;
+                    break;
+                default:
+                    return true;
+            }
+
+            // Woken statues ignore a game master, so one must not use up the trigger
+            if (player->IsGameMaster())
+                return true;
+
+            InstanceScript* instance = player->GetInstanceScript();
+            if (!instance || (instance->GetData(DATA_HALL_OF_WATCHERS) & triggerBit))
+                return true;
+
+            instance->SetData(DATA_HALL_OF_WATCHERS, triggerBit);
+
+            std::list<Creature*> statues;
+            GetCreatureListWithEntryInGrid(statues, player, NPC_TITANIUM_SIEGEBREAKER, 200.0f);
+            GetCreatureListWithEntryInGrid(statues, player, NPC_TITANIUM_THUNDERER, 200.0f);
+
+            statues.remove_if([firstGroup](Creature* statue)
+            {
+                if (!statue->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE))
+                    return true;
+
+                for (uint32 i = firstGroup; i < firstGroup + 2; ++i)
+                    if (statue->GetExactDist2d(groups[i][0], groups[i][1]) <= 25.0f)
+                        return false;
+
+                return true;
+            });
+
+            Skyfire::Containers::RandomResizeList(statues, count);
+
+            for (Creature* statue : statues)
+            {
+                statue->CastSpell(statue, SPELL_AWAKEN, true);
+                statue->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
+                statue->m_Events.Schedule(2 * IN_MILLISECONDS, [statue]()
+                {
+                    statue->RemoveAurasDueToSpell(SPELL_FREEZE_ANIM);
+                    statue->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_PC | UNIT_FLAG_IMMUNE_TO_NPC);
+                    statue->AI()->DoZoneInCombat(statue, 200.0f);
+                });
+            }
+
+            return true;
+        }
+};
+
 void AddSC_instance_halls_of_lightning()
 {
     new instance_halls_of_lightning();
+    new at_hall_of_watchers();
 }

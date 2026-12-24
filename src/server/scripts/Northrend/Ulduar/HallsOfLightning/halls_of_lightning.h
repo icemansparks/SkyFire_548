@@ -16,7 +16,10 @@ enum DataTypes
     DATA_BJARNGRIM          = 0,
     DATA_VOLKHAN            = 1,
     DATA_IONAR              = 2,
-    DATA_LOKEN              = 3
+    DATA_LOKEN              = 3,
+
+    // Bit mask of the area triggers in the hall before Loken that already woke their statues
+    DATA_HALL_OF_WATCHERS   = 4
 };
 
 enum CreaturesIds
@@ -24,7 +27,10 @@ enum CreaturesIds
     NPC_BJARNGRIM           = 28586,
     NPC_VOLKHAN             = 28587,
     NPC_IONAR               = 28546,
-    NPC_LOKEN               = 28923
+    NPC_LOKEN               = 28923,
+
+    NPC_TITANIUM_SIEGEBREAKER = 28961,
+    NPC_TITANIUM_THUNDERER  = 28965
 };
 
 enum GameObjectIds
