@@ -25,17 +25,12 @@
 
 bool Aura::IsProcOnCooldown() const
 {
-    /*if (m_procCooldown)
-    {
-        if (m_procCooldown > time(NULL))
-            return true;
-    }*/
-    return false;
+    return m_procCooldown.IsRunning(getMSTime());
 }
 
-void Aura::AddProcCooldown(uint32 /*msec*/)
+void Aura::AddProcCooldown(uint32 msec)
 {
-    //m_procCooldown = time(NULL) + msec;
+    m_procCooldown.Start(getMSTime(), msec);
 }
 
 void Aura::PrepareProcToTrigger(AuraApplication* aurApp, ProcEventInfo& eventInfo)

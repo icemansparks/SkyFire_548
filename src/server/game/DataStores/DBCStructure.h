@@ -2305,7 +2305,7 @@ struct SpellAuraOptionsEntry
     uint32    procChance;                                   // 4       m_procChance
     uint32    procCharges;                                  // 5       m_procCharges
     uint32    procFlags;                                    // 6       m_procTypeMask
-    //uint32  unk1                                          // 7 - Pandaria
+    uint32    procCooldown;                                 // 7       milliseconds between two procs
     //uint32  unk2                                          // 8 - Pandaria
 };
 
