@@ -373,11 +373,15 @@ void Unit::ProcDamageAndSpellFor(bool isVictim, Unit* target, uint32 procFlag, u
         if (useCharges && !i->aura->GetCharges())
             continue;
 
+        AuraApplication* aurApp = i->aura->GetApplicationOfTarget(GetGUID());
+
+        // Checked here and not when the list is filled: a proc handled before this one can trigger the same aura.
+        if (aurApp && aurApp->IsProcOnCooldown())
+            continue;
+
         bool takeCharges = false;
         SpellInfo const* spellInfo = i->aura->GetSpellInfo();
         uint32 Id = i->aura->GetId();
-
-        AuraApplication* aurApp = i->aura->GetApplicationOfTarget(GetGUID());
 
         bool prepare = i->aura->CallScriptPrepareProcHandlers(aurApp, eventInfo);
 
@@ -385,6 +389,13 @@ void Unit::ProcDamageAndSpellFor(bool isVictim, Unit* target, uint32 procFlag, u
         uint32 cooldown = 0;
         if (prepare && GetTypeId() == TypeID::TYPEID_PLAYER && i->spellProcEvent && i->spellProcEvent->cooldown)
             cooldown = i->spellProcEvent->cooldown;
+
+        // Any other cooldown stays on the aura application. Start it first: the triggered spell can cause the next proc event.
+        uint32 auraCooldown = 0;
+        if (prepare && aurApp && !cooldown)
+            auraCooldown = ProcCooldown::GetLength(i->spellProcEvent ? i->spellProcEvent->cooldown : 0, spellInfo->ProcCooldown);
+        if (auraCooldown)
+            aurApp->AddProcCooldown(auraCooldown);
 
         // Note: must SetCantProc(false) before return
         if (spellInfo->AttributesEx3 & SPELL_ATTR3_DISABLE_PROC)
@@ -584,6 +595,11 @@ void Unit::ProcDamageAndSpellFor(bool isVictim, Unit* target, uint32 procFlag, u
                 i->aura->CallScriptAfterEffectProcHandlers(triggeredByAura, aurApp, eventInfo);
             } // for (uint8 effIndex = 0; effIndex < MAX_SPELL_EFFECTS; ++effIndex)
         } // if (!handled)
+
+        // No cooldown for a proc that did not happen. A script does not report whether it did something,
+        // so an aura with any script keeps the cooldown.
+        if (auraCooldown && !handled && !takeCharges && i->aura->m_loadedScripts.empty())
+            aurApp->ResetProcCooldown();
 
         // Remove charge (aura can be removed by triggers)
         if (prepare && useCharges && takeCharges)

@@ -23,19 +23,24 @@
 #include "Vehicle.h"
 #include "WorldPacket.h"
 
-bool Aura::IsProcOnCooldown() const
+bool AuraApplication::IsProcOnCooldown() const
 {
-    /*if (m_procCooldown)
-    {
-        if (m_procCooldown > time(NULL))
-            return true;
-    }*/
-    return false;
+    return _procCooldown.IsRunning(getMSTime());
 }
 
-void Aura::AddProcCooldown(uint32 /*msec*/)
+void AuraApplication::AddProcCooldown(uint32 msec)
 {
-    //m_procCooldown = time(NULL) + msec;
+    _procCooldown.Start(getMSTime(), msec);
+}
+
+bool Aura::IsProcOnCooldown() const
+{
+    return m_procCooldown.IsRunning(getMSTime());
+}
+
+void Aura::AddProcCooldown(uint32 msec)
+{
+    m_procCooldown.Start(getMSTime(), msec);
 }
 
 void Aura::PrepareProcToTrigger(AuraApplication* aurApp, ProcEventInfo& eventInfo)

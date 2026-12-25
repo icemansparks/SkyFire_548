@@ -1015,6 +1015,10 @@ add_executable(druid_stampede_removal_tests DruidStampedeRemovalTests.cpp)
 target_include_directories(druid_stampede_removal_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Spells)
 add_test(NAME druid_stampede_removal_tests COMMAND druid_stampede_removal_tests)
 
+add_executable(proc_cooldown_tests ProcCooldownTests.cpp)
+target_include_directories(proc_cooldown_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/game/Spells/Auras)
+add_test(NAME proc_cooldown_tests COMMAND proc_cooldown_tests)
+
 add_executable(bot_client_update_policy_tests BotClientUpdatePolicyTests.cpp)
 target_include_directories(bot_client_update_policy_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/game/Server/Protocol)
 add_test(NAME bot_client_update_policy_tests COMMAND bot_client_update_policy_tests)

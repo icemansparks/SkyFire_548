@@ -6,6 +6,7 @@
 #ifndef SKYFIRE_SPELLAURAS_H
 #define SKYFIRE_SPELLAURAS_H
 
+#include "ProcCooldown.h"
 #include "SpellAuraDefines.h"
 #include "SpellInfo.h"
 #include "Unit.h"
@@ -42,6 +43,7 @@ private:
     uint32 _effMask;
 
     bool _needClientUpdate : 1;
+    ProcCooldown _procCooldown;                    // Per target: the targets of an area aura proc independently
 
     explicit AuraApplication(Unit* target, Unit* caster, Aura* base, uint32 effMask);
     void _Remove();
@@ -67,6 +69,12 @@ public:
 
     void SetNeedClientUpdate() { _needClientUpdate = true; }
     bool IsNeedClientUpdate() const { return _needClientUpdate; }
+
+    // Used by Unit::ProcDamageAndSpellFor, the proc system of spell_proc keeps its cooldown on the Aura
+    bool IsProcOnCooldown() const;
+    void AddProcCooldown(uint32 msec);
+    void ResetProcCooldown() { _procCooldown.Reset(); }
+
     void ClientUpdate(bool remove = false);
 };
 
@@ -253,6 +261,7 @@ protected:
 
     uint8 const m_casterLevel;                          // Aura level (store caster level for correct show level dep amount)
     uint8 m_procCharges;                                // Aura charges (0 for infinite)
+    ProcCooldown m_procCooldown;                        // Shared by all targets of the aura
     uint8 m_stackAmount;                                // Aura stack amount
 
     AuraEffect* m_effects[MAX_SPELL_EFFECTS];
