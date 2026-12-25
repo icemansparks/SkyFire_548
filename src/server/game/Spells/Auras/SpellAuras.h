@@ -43,6 +43,7 @@ private:
     uint32 _effMask;
 
     bool _needClientUpdate : 1;
+    ProcCooldown _procCooldown;                    // Per target: the targets of an area aura proc independently
 
     explicit AuraApplication(Unit* target, Unit* caster, Aura* base, uint32 effMask);
     void _Remove();
@@ -68,6 +69,12 @@ public:
 
     void SetNeedClientUpdate() { _needClientUpdate = true; }
     bool IsNeedClientUpdate() const { return _needClientUpdate; }
+
+    // Used by Unit::ProcDamageAndSpellFor, the proc system of spell_proc keeps its cooldown on the Aura
+    bool IsProcOnCooldown() const;
+    void AddProcCooldown(uint32 msec);
+    void ResetProcCooldown() { _procCooldown.Reset(); }
+
     void ClientUpdate(bool remove = false);
 };
 
@@ -195,7 +202,6 @@ public:
     // currently proc system functionality is implemented in Unit::ProcDamageAndSpell
     bool IsProcOnCooldown() const;
     void AddProcCooldown(uint32 msec);
-    void ResetProcCooldown() { m_procCooldown.Reset(); }
     bool IsUsingCharges() const { return m_isUsingCharges; }
     void SetUsingCharges(bool val) { m_isUsingCharges = val; }
     void PrepareProcToTrigger(AuraApplication* aurApp, ProcEventInfo& eventInfo);
