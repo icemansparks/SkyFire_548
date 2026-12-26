@@ -639,7 +639,14 @@ void WorldSession::HandleQuestNPCQuery(WorldPacket& recvData)
 
 void WorldSession::SendQuestNPCResponse(std::vector<uint32> const& questIds)
 {
-    auto view = QuestMarkerPhases(_player, QuestMarkerEntries(questIds, false));
+    // The ids come from the client: only quests in progress may start the spawn scan.
+    std::vector<uint32> active;
+    for (uint32 questId : questIds)
+    {
+        QuestStatus status = _player->GetQuestStatus(questId);
+        if (status == QUEST_STATUS_COMPLETE || status == QUEST_STATUS_INCOMPLETE) active.push_back(questId);
+    }
+    auto view = QuestMarkerPhases(_player, QuestMarkerEntries(active, false));
     std::map<uint32, std::vector<uint32>> quests;
     for (uint32 questId : questIds)
     {
@@ -712,7 +719,11 @@ void WorldSession::HandleQuestPOIQuery(WorldPacket& recvData)
 void WorldSession::SendQuestPOIResponse(std::vector<uint32> const& questIds)
 {
     uint32 count = uint32(questIds.size());
-    auto view = QuestMarkerPhases(_player, QuestMarkerEntries(questIds, true));
+    // The ids come from the client: only quests in the log may start the spawn scan.
+    std::vector<uint32> logged;
+    for (uint32 questId : questIds)
+        if (_player->FindQuestSlot(questId) != MAX_QUEST_LOG_SIZE) logged.push_back(questId);
+    auto view = QuestMarkerPhases(_player, QuestMarkerEntries(logged, true));
     ByteBuffer poiData;
 
     WorldPacket data(SMSG_QUEST_POI_QUERY_RESPONSE, 4 + (4 + 4) * count);
