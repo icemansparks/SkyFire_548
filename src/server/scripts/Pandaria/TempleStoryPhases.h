@@ -17,6 +17,15 @@ struct TempleProgress
     bool masterFarewell, healed;
 };
 
+// The Way of the Tushui replaces the baseline phase 169 with this one while the
+// player meditates in the cave.
+constexpr std::uint32_t MeditationPhase = 838;
+
+inline bool RestoreBaselinePhase(bool onIsland, bool stageChanged, bool meditating)
+{
+    return !meditating && (onIsland || stageChanged);
+}
+
 inline TempleStage TempleStageFor(TempleProgress const& p)
 {
     if (p.airReturnStarted || p.masterFarewell || p.healed) return TempleStage::AfterAir;
