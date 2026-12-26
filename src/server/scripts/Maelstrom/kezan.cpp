@@ -39,7 +39,7 @@ enum DefiantTrollEnum
     SPELL_LIGHTNING_VISUAL             = 45870,
     SPELL_ENRAGE                       = 45111,
     QUEST_GOOD_HELP_IS_HARD_TO_FIND    = 14069,
-    GO_DEPOSIT                         = 195489,
+    GO_DEPOSIT                         = 195488,
     SAY_WORK                           = 0
 };
 
