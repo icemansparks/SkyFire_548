@@ -98,6 +98,7 @@ public:
                 if (!pool->IsAlive() || !pool->IsWithinDistInMap(player, 12.0f)
                     || !me->IsWithinLOSInMap(pool) || !cleaned.insert(pool->GetGUID()).second)
                     continue;
+                Talk(0);
                 // The cleanup visual and owner credit are separate: pets must not credit another player.
                 me->CastSpell(pool, 79424, true);
                 player->KilledMonsterCredit(NPC_TOXIC_POOL);
