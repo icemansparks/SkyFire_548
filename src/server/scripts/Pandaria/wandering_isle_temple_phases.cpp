@@ -36,7 +36,7 @@ class TempleStoryPlayers : public PlayerScript
         for (uint32 phase : {1323u,1324u,1325u,1326u,1327u,1027u,1028u,1029u,1030u,545u})
             changed |= player->SetPhased(phase, false, WanderingIsle::TemplePhaseActive(
                 phase, onIsland, player->GetAreaId() == 5820, progress));
-        if (onIsland || changed)
+        if (WanderingIsle::RestoreBaselinePhase(onIsland, changed, player->IsPhased(WanderingIsle::MeditationPhase)))
             changed |= player->SetPhased(169, false, true);
         if (changed && player->IsInWorld())
         {

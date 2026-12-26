@@ -53,5 +53,12 @@ int main()
     CHECK(TemplePhaseActive(1323, true, true, p));
     CHECK(!TemplePhaseActive(1324, true, true, p));
     CHECK(!ServerGroup(123456));
+    // The periodic sync keeps the baseline phase on the island, clears up after
+    // leaving it, and never restores it during the Tushui meditation.
+    CHECK(RestoreBaselinePhase(true, false, false));
+    CHECK(RestoreBaselinePhase(false, true, false));
+    CHECK(!RestoreBaselinePhase(false, false, false));
+    CHECK(!RestoreBaselinePhase(true, false, true));
+    CHECK(!RestoreBaselinePhase(true, true, true));
     std::cout << "Temple stage exclusivity, remote markers, rescue phases and checkpoint cleanup passed\n";
 }

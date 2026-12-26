@@ -214,11 +214,9 @@ public:
     void OnLogout(Player* player) OVERRIDE { timers.erase(player->GetGUID()); }
     void OnUpdate(Player* player, uint32 diff) OVERRIDE
     {
-        if (player->GetMapId() != 860)
-        {
-            timers.erase(player->GetGUID());
-            return;
-        }
+        // Other maps can update in parallel, so only the island's own update
+        // touches the container. OnLogout runs between map updates.
+        if (player->GetMapId() != 860) return;
         uint32& timer = timers[player->GetGUID()];
         if (timer > diff) { timer -= diff; return; }
         timer = 1000;
