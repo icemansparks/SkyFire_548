@@ -15,5 +15,10 @@ int main()
     CHECK(!WaterWanderHeight(98,100,100,101,z));
     CHECK(!WaterWanderHeight(98,100,100,-100000,z));
     CHECK(!WaterWanderHeight(98,100,std::numeric_limits<float>::quiet_NaN(),70,z));
+    using Skyfire::Movement::WandersInWater;
+    CHECK(!WandersInWater(true,100,99.6f)); // A walker in ankle-deep water may go ashore.
+    CHECK(WandersInWater(true,100,98.5f)); // Deep enough to swim: stay in the water.
+    CHECK(WandersInWater(true,100,70));
+    CHECK(WandersInWater(false,100,99.6f)); // Water-only creatures never go ashore.
     return 0;
 }

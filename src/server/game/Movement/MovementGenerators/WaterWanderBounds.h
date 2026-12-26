@@ -5,6 +5,16 @@
 #include <cmath>
 namespace Skyfire { namespace Movement
 {
+// Less water than this is waded through on the ground, not swum in.
+constexpr float MinSwimDepth = 1.5f;
+
+// Most templates that can walk can also swim, so the inhabit type does not tell a fish from a shore creature.
+// The water at home does: a walker at home in shallow water wanders on the ground and may leave the water.
+inline bool WandersInWater(bool canWalk, float homeSurface, float homeFloor)
+{
+    return !canWalk || homeSurface - homeFloor >= MinSwimDepth;
+}
+
 inline bool WaterWanderHeight(float homeZ, float homeSurface, float surface, float floor, float& z)
 {
     if (!std::isfinite(homeZ) || !std::isfinite(homeSurface) || !std::isfinite(surface) ||
