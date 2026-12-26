@@ -47,7 +47,8 @@ void RandomMovementGenerator<Creature>::_setRandomLocation(Creature* creature)
     LiquidData homeLiquid;
     bool is_water_ok = creature->CanSwim() && !is_air_ok &&
         (map->getLiquidStatus(respX,respY,respZ,MAP_LIQUID_TYPE_WATER | MAP_LIQUID_TYPE_OCEAN,&homeLiquid) &
-            (LIQUID_MAP_WATER_WALK | LIQUID_MAP_IN_WATER | LIQUID_MAP_UNDER_WATER));
+            (LIQUID_MAP_WATER_WALK | LIQUID_MAP_IN_WATER | LIQUID_MAP_UNDER_WATER)) &&
+        Skyfire::Movement::WandersInWater(creature->CanWalk(), homeLiquid.level, homeLiquid.depth_level);
 
     const float angle = float(rand_norm()) * static_cast<float>(M_PI * 2.0f);
     // Avoid near-zero steps: tiny XY deltas make the Z tolerance fail every retry.
