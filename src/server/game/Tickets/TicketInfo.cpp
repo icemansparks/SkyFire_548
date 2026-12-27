@@ -115,7 +115,8 @@ void GmTicket::LoadFromDB(Field* fields)
     int64 closedBy = fields[++index].GetInt32();
     int64 assignedTo = fields[++index].GetUInt32();
 
-    _closedBy = closedBy < 0 ? 0 : MAKE_NEW_GUID(uint64(closedBy), 0, HIGHGUID_PLAYER);
+    // The console closes a ticket as -1: it has no character guid, but the ticket is closed
+    _closedBy = closedBy < 0 ? uint64(closedBy) : MAKE_NEW_GUID(uint64(closedBy), 0, HIGHGUID_PLAYER);
     _assignedTo = assignedTo < 0 ? 0 : MAKE_NEW_GUID(assignedTo, 0, HIGHGUID_PLAYER);
 
     _comment = fields[++index].GetString();
@@ -140,7 +141,7 @@ void GmTicket::SaveToDB(SQLTransaction& trans) const
     stmt->setFloat(++index, _pos.y);
     stmt->setFloat(++index, _pos.z);
     stmt->setUInt32(++index, uint32(_lastModifiedTime));
-    stmt->setInt64(++index, GUID_LOPART(_closedBy));
+    stmt->setInt32(++index, int32(GUID_LOPART(_closedBy)));
     stmt->setUInt64(++index, GUID_LOPART(_assignedTo));
     stmt->setString(++index, _comment);
     stmt->setString(++index, _response);
