@@ -1092,3 +1092,31 @@ add_test(NAME jojo_reed_scene_tests COMMAND jojo_reed_scene_tests)
 add_executable(water_wander_bounds_tests WaterWanderBoundsTests.cpp)
 target_include_directories(water_wander_bounds_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/game/Movement/MovementGenerators)
 add_test(NAME water_wander_bounds_tests COMMAND water_wander_bounds_tests)
+
+add_executable(shu_rock_jump_route_tests ShuRockJumpRouteTests.cpp)
+target_include_directories(shu_rock_jump_route_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Spells)
+add_test(NAME shu_rock_jump_route_tests COMMAND shu_rock_jump_route_tests)
+
+add_executable(singing_pool_story_tests SingingPoolStoryTests.cpp)
+target_include_directories(singing_pool_story_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Pandaria)
+add_test(NAME singing_pool_story_tests COMMAND singing_pool_story_tests)
+
+add_executable(shu_water_game_tests ShuWaterGameTests.cpp)
+target_include_directories(shu_water_game_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Pandaria)
+add_test(NAME shu_water_game_tests COMMAND shu_water_game_tests)
+
+add_executable(singing_pools_cart_tests SingingPoolsCartTests.cpp)
+target_include_directories(singing_pools_cart_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Pandaria)
+add_test(NAME singing_pools_cart_tests COMMAND singing_pools_cart_tests)
+
+add_executable(wugou_wake_scene_tests WugouWakeSceneTests.cpp)
+target_include_directories(wugou_wake_scene_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Pandaria)
+add_test(NAME wugou_wake_scene_tests COMMAND wugou_wake_scene_tests)
+
+add_executable(fe_feng_quest_rules_tests FeFengQuestRulesTests.cpp)
+target_include_directories(fe_feng_quest_rules_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Pandaria)
+add_test(NAME fe_feng_quest_rules_tests COMMAND fe_feng_quest_rules_tests)
+
+add_executable(dafeng_wind_rules_tests DafengWindRulesTests.cpp)
+target_include_directories(dafeng_wind_rules_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/server/scripts/Pandaria)
+add_test(NAME dafeng_wind_rules_tests COMMAND dafeng_wind_rules_tests)

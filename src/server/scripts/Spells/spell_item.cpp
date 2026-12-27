@@ -2590,6 +2590,56 @@ public:
     }
 };
 
+enum FateRunes
+{
+    SPELL_FATE_RUNE_UNSURPASSED_VIGOR = 25733,
+    SPELL_FATE_RUNE_PRIMAL_ENERGY     = 25734
+};
+
+// 7434 - Fate Rune of Unsurpassed Vigor
+// 50781 - Fate Rune of Primal Energy
+class spell_item_fate_rune : public SpellScriptLoader
+{
+    private:
+        uint32 _triggeredSpellId;
+
+    public:
+        spell_item_fate_rune(const char* name, uint32 triggeredSpellId) : SpellScriptLoader(name), _triggeredSpellId(triggeredSpellId) { }
+
+        class spell_item_fate_rune_AuraScript : public AuraScript
+        {
+            PrepareAuraScript(spell_item_fate_rune_AuraScript);
+        private:
+            uint32 _triggeredSpellId;
+
+        public:
+            spell_item_fate_rune_AuraScript(uint32 triggeredSpellId) : AuraScript(), _triggeredSpellId(triggeredSpellId) { }
+
+            bool Validate(SpellInfo const* /*spellInfo*/) OVERRIDE
+            {
+                if (!sSpellMgr->GetSpellInfo(_triggeredSpellId))
+                    return false;
+                return true;
+            }
+
+            void HandleProc(AuraEffect const* aurEff, ProcEventInfo& /*eventInfo*/)
+            {
+                PreventDefaultAction();
+                GetTarget()->CastSpell(GetTarget(), _triggeredSpellId, true, NULL, aurEff);
+            }
+
+            void Register() OVERRIDE
+            {
+                OnEffectProc += AuraEffectProcFn(spell_item_fate_rune_AuraScript::HandleProc, EFFECT_0, SPELL_AURA_DUMMY);
+            }
+        };
+
+        AuraScript* GetAuraScript() const OVERRIDE
+        {
+            return new spell_item_fate_rune_AuraScript(_triggeredSpellId);
+        }
+};
+
 void AddSC_item_spell_scripts()
 {
     new spell_item_juggernauts_focusing_crystal();
@@ -2658,4 +2708,6 @@ void AddSC_item_spell_scripts()
     new spell_item_chicken_cover();
     new spell_item_muisek_vessel();
     new spell_item_greatmothers_soulcatcher();
+    new spell_item_fate_rune("spell_item_fate_rune_of_unsurpassed_vigor", SPELL_FATE_RUNE_UNSURPASSED_VIGOR);
+    new spell_item_fate_rune("spell_item_fate_rune_of_primal_energy", SPELL_FATE_RUNE_PRIMAL_ENERGY);
 }
