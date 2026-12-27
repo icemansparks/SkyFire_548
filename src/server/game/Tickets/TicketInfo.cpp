@@ -102,7 +102,7 @@ void GmTicket::LoadFromDB(Field* fields)
 {
     uint8 index = 0;
     _ticketId = fields[index].GetUInt32();
-    _playerGuid = MAKE_NEW_GUID(fields[++index].GetUInt64(), 0, HIGHGUID_PLAYER);
+    _playerGuid = MAKE_NEW_GUID(fields[++index].GetUInt32(), 0, HIGHGUID_PLAYER);
     _playerName = fields[++index].GetString();
     _message = fields[++index].GetString();
     _ticketCreateTime = fields[++index].GetUInt32();
@@ -112,8 +112,8 @@ void GmTicket::LoadFromDB(Field* fields)
     _pos.z = fields[++index].GetFloat();
     _lastModifiedTime = fields[++index].GetUInt32();
 
-    int64 closedBy = fields[++index].GetInt64();
-    int64 assignedTo = fields[++index].GetUInt64();
+    int64 closedBy = fields[++index].GetInt32();
+    int64 assignedTo = fields[++index].GetUInt32();
 
     _closedBy = closedBy < 0 ? 0 : MAKE_NEW_GUID(uint64(closedBy), 0, HIGHGUID_PLAYER);
     _assignedTo = assignedTo < 0 ? 0 : MAKE_NEW_GUID(assignedTo, 0, HIGHGUID_PLAYER);
