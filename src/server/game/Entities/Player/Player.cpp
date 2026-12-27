@@ -14186,7 +14186,7 @@ void Player::_LoadDailyQuestStatus(PreparedQueryResult result)
         {
             Field* fields = result->Fetch();
             uint32 questId = fields[0].GetUInt32();
-            time_t completed = time_t(fields[1].GetUInt64());
+            time_t completed = time_t(fields[1].GetUInt32());
             Quest const* quest = sObjectMgr->GetQuestTemplate(questId);
             if (!quest || completed < lastReset)
                 continue;
