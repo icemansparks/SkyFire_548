@@ -699,6 +699,77 @@ class spell_gen_bandage : public SpellScriptLoader
         }
 };
 
+enum BladeWarding
+{
+    SPELL_BLADE_WARDING           = 64440,
+    SPELL_BLADE_WARDING_TRIGGERED = 64442
+};
+
+// 64440 - Blade Warding
+class spell_gen_blade_warding : public SpellScriptLoader
+{
+    public:
+        spell_gen_blade_warding() : SpellScriptLoader("spell_gen_blade_warding") { }
+
+        class spell_gen_blade_warding_AuraScript : public AuraScript
+        {
+            PrepareAuraScript(spell_gen_blade_warding_AuraScript);
+
+            bool Validate(SpellInfo const* /*spellInfo*/) OVERRIDE
+            {
+                if (!sSpellMgr->GetSpellInfo(SPELL_BLADE_WARDING_TRIGGERED))
+                    return false;
+                return true;
+            }
+
+            void HandleProc(AuraEffect const* aurEff, ProcEventInfo& eventInfo)
+            {
+                PreventDefaultAction();
+                GetTarget()->CastSpell(eventInfo.GetActor(), SPELL_BLADE_WARDING_TRIGGERED, true, NULL, aurEff);
+            }
+
+            void Register() OVERRIDE
+            {
+                OnEffectProc += AuraEffectProcFn(spell_gen_blade_warding_AuraScript::HandleProc, EFFECT_1, SPELL_AURA_PROC_TRIGGER_SPELL);
+            }
+        };
+
+        AuraScript* GetAuraScript() const OVERRIDE
+        {
+            return new spell_gen_blade_warding_AuraScript();
+        }
+};
+
+// 64442 - Blade Warding (damage)
+class spell_gen_blade_warding_damage : public SpellScriptLoader
+{
+    public:
+        spell_gen_blade_warding_damage() : SpellScriptLoader("spell_gen_blade_warding_damage") { }
+
+        class spell_gen_blade_warding_damage_SpellScript : public SpellScript
+        {
+            PrepareSpellScript(spell_gen_blade_warding_damage_SpellScript);
+
+            // Each stack adds the full damage. Applied here because a custom base point has no effect on a spell
+            // that scales with level. The aura loses its charge, and with it all stacks, only after this cast.
+            void CalculateDamage(SpellEffIndex /*effIndex*/)
+            {
+                if (Aura* aura = GetCaster()->GetAura(SPELL_BLADE_WARDING))
+                    SetEffectValue(GetEffectValue() * aura->GetStackAmount());
+            }
+
+            void Register() OVERRIDE
+            {
+                OnEffectLaunchTarget += SpellEffectFn(spell_gen_blade_warding_damage_SpellScript::CalculateDamage, EFFECT_0, SPELL_EFFECT_SCHOOL_DAMAGE);
+            }
+        };
+
+        SpellScript* GetSpellScript() const OVERRIDE
+        {
+            return new spell_gen_blade_warding_damage_SpellScript();
+        }
+};
+
 enum Bonked
 {
     SPELL_BONKED            = 62991,
@@ -3925,6 +3996,8 @@ void AddSC_generic_spell_scripts()
     new spell_gen_aura_service_uniform();
     new spell_gen_av_drekthar_presence();
     new spell_gen_bandage();
+    new spell_gen_blade_warding();
+    new spell_gen_blade_warding_damage();
     new spell_gen_bonked();
     new spell_gen_break_shield("spell_gen_break_shield");
     new spell_gen_break_shield("spell_gen_tournament_counterattack");
