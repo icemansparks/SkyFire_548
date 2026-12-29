@@ -140,6 +140,8 @@ public:
 
     void LoadFromDb(PreparedQueryResult result);
     void LoadSlotsFromDb(PreparedQueryResult result);
+    // Turns known companion summon spells into journal pets. Call after the spells are loaded.
+    void ConvertCompanionSpells();
     void SaveToDb();
     void SaveToDb(SQLTransaction& trans);
     void SaveSlotsToDb(SQLTransaction& trans);
