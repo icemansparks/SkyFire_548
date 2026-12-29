@@ -35,7 +35,7 @@ void TicketInfo::TeleportTo(Player* player) const
 std::string TicketInfo::GetAssignedToName() const
 {
     std::string name;
-    if (!_assignedTo)
+    if (_assignedTo)
         sObjectMgr->GetPlayerNameByGUID(_assignedTo, name);
 
     return name;
