@@ -13230,6 +13230,9 @@ bool Player::LoadFromDB(uint32 guid, SQLQueryHolder* holder)
     // has to be called after last Relocate() in Player::LoadFromDB
     SetFallInformation(0, GetPositionZ());
 
+    // after spells, titles and mail: a new journal pet can complete an achievement that rewards them
+    m_battlePetMgr->ConvertCompanionSpells();
+
     _LoadSpellCooldowns(holder->GetPreparedResult(PLAYER_LOGIN_QUERY_LOAD_SPELL_COOLDOWNS));
     _LoadSpellCharges(holder->GetPreparedResult(PLAYER_LOGIN_QUERY_LOAD_SPELL_CHARGES));
 

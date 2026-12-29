@@ -290,6 +290,37 @@ void BattlePetMgr::LoadSlotsFromDb(PreparedQueryResult result)
     SyncAchievementLoadoutRewards();
 }
 
+void BattlePetMgr::ConvertCompanionSpells()
+{
+    // removeSpell can change the spell map, so collect first
+    std::vector<std::pair<uint32, uint16>> companions;
+    for (PlayerSpellMap::value_type const& spell : m_owner->GetSpellMap())
+        if (spell.second->state != PLAYERSPELL_REMOVED)
+            if (uint16 const speciesId = BattlePetGetSpeciesBySummonSpell(spell.first))
+                companions.push_back(std::make_pair(spell.first, speciesId));
+
+    uint8 const level = sWorld->getIntConfig(WorldIntConfigs::CONFIG_BATTLE_PET_INITIAL_LEVEL);
+    bool created = false;
+    for (std::pair<uint32, uint16> const& companion : companions)
+    {
+        if (!GetBattlePetCount(companion.second))
+        {
+            // a pet the journal cannot take keeps its spell for a later login
+            if (!Create(companion.second, level, sObjectMgr->BattlePetGetRandomQuality(companion.second), false))
+                continue;
+
+            created = true;
+        }
+
+        // without the spell, a released or caged pet does not come back at the next login
+        m_owner->removeSpell(companion.first, false, false);
+    }
+
+    // a talent reset saves the spells without the pets, so store the pets before any spell delete
+    if (created)
+        SaveToDb();
+}
+
 void BattlePetMgr::SaveSlotsToDb(SQLTransaction& trans)
 {
     if (!m_loadoutSave)
