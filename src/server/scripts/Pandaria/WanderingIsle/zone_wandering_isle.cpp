@@ -3,7 +3,6 @@
 * See LICENSE.md file for Copyright information
 */
 
-#include "Chat.h"
 #include "GameObjectAI.h"
 #include "MoveSpline.h"
 #include "MoveSplineInit.h"
@@ -13,6 +12,7 @@
 #include "ScriptedCreature.h"
 #include "SpellScript.h"
 #include "TemporarySummon.h"
+#include "WanderingIsleText.h"
 #include "zone_wandering_isle.h"
 #include "zone_wandering_isle_east.h"
 #include <unordered_map>
@@ -282,14 +282,6 @@ namespace
 {
 constexpr uint32 Jojo = 57638, Reeds = 57636, WoodJojo = 57669, Planks = 57667, StoneJojo = 57670, Blocks = 57668;
 
-
-void Say(Creature* actor, Player* player, char const* text)
-{
-    WorldPacket packet;
-    ChatHandler::BuildChatPacket(packet, ChatMsg::CHAT_MSG_MONSTER_SAY, Language::LANG_UNIVERSAL, actor, player, text);
-    player->SendDirectMessage(&packet);
-}
-
 class JojoScene : public CreatureScript
 {
     struct AI : ScriptedAI
@@ -347,10 +339,7 @@ class JojoScene : public CreatureScript
                         break;
                     case WanderingIsle::JojoAction::Boast:
                         if (!wood && !stone) me->HandleEmoteCommand(EMOTE_ONESHOT_TALK);
-                        Say(me, player, stone ?
-                            "These are the densest stones across all of Shen-zin Su, yet they are as nothing before my mighty head." : wood ?
-                            "Our crafters build the finest wooden planks.  They would weather the most brutal of storms.  But they are as water before the storm of my crushing skull." :
-                            "The reeds of the Singing Pools are the hardest in all of the land, but they are as air before my mighty brow.");
+                        WanderingIsle::SayTo(me, player, 0);
                         break;
                     case WanderingIsle::JojoAction::Step:
                         if (stone) me->GetMotionMaster()->MovePoint(1,1077.31f,4179.94f,205.77373f);
@@ -369,7 +358,7 @@ class JojoScene : public CreatureScript
                         break;
                     case WanderingIsle::JojoAction::Prove:
                         if (!wood && !stone) me->HandleEmoteCommand(EMOTE_ONESHOT_BOW);
-                        Say(me, player, stone ? "Any who yet doubt my strength are simply foolish." : wood ? "Nothing made by pandaren hands can withstand me." : "Many have tested my claim, and I yet stand proven.");
+                        WanderingIsle::SayTo(me, player, 1);
                         break;
                     case WanderingIsle::JojoAction::Follow:
                         // The capture retains the personal Jojo as a follower
