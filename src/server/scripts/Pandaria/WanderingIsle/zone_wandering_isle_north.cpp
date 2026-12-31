@@ -1556,9 +1556,6 @@ public:
     }
 };
 
-#define MASTER_SHANG_XI_TEXT_7 "You've returned with the spirits of water and earth. You make an old master proud."
-#define MASTER_SHANG_XI_TEXT_8 "Wugou and Shu are welcome here. We will care for them well."
-#define MASTER_SHANG_XI_TEXT_9 "The only remaining spirit is Dafeng, who hides somewhere across the Dawning Span to the west."
 
 
 
@@ -1573,6 +1570,12 @@ namespace TempleMaster
 {
 class npc_master_shang_xi_temple : public CreatureScript
 {
+    enum TextsMasterShangXi
+    {
+        SAY_TEMPLE_SPIRITS_RETURNED = 7,
+        SAY_TEMPLE_WELCOME = 8,
+        SAY_TEMPLE_DAFENG = 9,
+    };
     enum EventsMasterShangXi
     {
         EVENT_MASTER_SHANG_XI_TALK_7 = 1,
@@ -1672,19 +1675,19 @@ public:
                 {
                     case EVENT_MASTER_SHANG_XI_TALK_7:
                     {
-                        me->MonsterSay(MASTER_SHANG_XI_TEXT_7, Language::LANG_UNIVERSAL, me);
+                        Talk(SAY_TEMPLE_SPIRITS_RETURNED);
                         events.ScheduleEvent(EVENT_MASTER_SHANG_XI_TALK_8, 10000);
                         break;
                     }
                     case EVENT_MASTER_SHANG_XI_TALK_8:
                     {
-                        me->MonsterSay(MASTER_SHANG_XI_TEXT_8, Language::LANG_UNIVERSAL, me);
+                        Talk(SAY_TEMPLE_WELCOME);
                         events.ScheduleEvent(EVENT_MASTER_SHANG_XI_TALK_9, 10000);
                         break;
                     }
                     case EVENT_MASTER_SHANG_XI_TALK_9:
                     {
-                        me->MonsterSay(MASTER_SHANG_XI_TEXT_9, Language::LANG_UNIVERSAL, me);
+                        Talk(SAY_TEMPLE_DAFENG);
                         break;
                     }
                 }

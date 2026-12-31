@@ -1507,6 +1507,15 @@ const Position masterShangXiWoodsPos5 = { 872.7934f, 4465.126f, 241.33447f };
 const Position masterShangXiWoodsPos6 = { 874.205f, 4464.75f, 241.35117f };
 class npc_master_shang_xi_wood_of_staves : public CreatureScript
 {
+    enum masterShangXiWoodsTexts
+    {
+        SAY_WOODS_KNOWLEDGE = 1,
+        SAY_WOODS_STAVE = 2,
+        SAY_WOODS_TURTLE = 3,
+        SAY_WOODS_SILENCE = 4,
+        SAY_WOODS_SPIRITS = 5,
+        SAY_WOODS_FAREWELL = 6,
+    };
     enum masterShangXiWoodsEvents
     {
         EVENT_MASTER_SHANG_XI_WOODS_TALK1 = 1,
@@ -1571,13 +1580,13 @@ public:
                 {
                     case EVENT_MASTER_SHANG_XI_WOODS_TALK1:
                     {
-                        me->MonsterSay("For 3,000 years, we have passed the knowledge of our people down. Elder to youth. Master to student.", Language::LANG_UNIVERSAL, me);
+                        Talk(SAY_WOODS_KNOWLEDGE);
                         events.ScheduleEvent(EVENT_MASTER_SHANG_XI_WOODS_TALK2, 10000);
                         break;
                     }
                     case EVENT_MASTER_SHANG_XI_WOODS_TALK2:
                     {
-                        me->MonsterSay("Every elder reaches the day where he must pass on and plant his stave with the staves of his ancestors. Today is the day when my staff joins these woods.", Language::LANG_UNIVERSAL, me);
+                        Talk(SAY_WOODS_STAVE);
                         events.ScheduleEvent(EVENT_MASTER_SHANG_XI_WOODS_MOVE_POS1, 6000);
                         break;
                     }
@@ -1599,10 +1608,9 @@ public:
                         std::list<Player*> playerList;
                         GetPlayerListInGrid(playerList, me, 15.0f);
 
-                        for (auto&& player : playerList)
-                        {
-                            me->MonsterSay("$p, our people have lived the wholes of their lives on this great turtle, Shen-zin Su, but not in hundreds of years has anyone spoken to him.", Language::LANG_UNIVERSAL, player);
-                        }
+                        // Everyone in range hears it, so it is said once.
+                        if (!playerList.empty())
+                            Talk(SAY_WOODS_TURTLE, playerList.front());
                         events.ScheduleEvent(EVENT_MASTER_SHANG_XI_WOODS_MOVE_POS2, 4000);
                         break;
                     }
@@ -1634,7 +1642,7 @@ public:
                     {
                         if (Creature* staff = me->SummonCreature(57874, 873.09375f, 4462.259765625f, 241.41162109375f, 3.804818391799926757f, TempSummonType::TEMPSUMMON_TIMED_OR_CORPSE_DESPAWN, 70000))
                             me->SetFacingToObject(staff);
-                        me->MonsterSay("Now Shen-zin Su is ill, and we are all in danger. With the help of the elements, you will break the silence. You will speak to him.", Language::LANG_UNIVERSAL, me);
+                        Talk(SAY_WOODS_SILENCE);
                         events.ScheduleEvent(EVENT_MASTER_SHANG_XI_WOODS_MOVE_POS6, 5000);
                         break;
                     }
@@ -1647,14 +1655,14 @@ public:
                     case EVENT_MASTER_SHANG_XI_WOODS_TALK5:
                     {
                         me->SetFacingTo(M_PI * 1.25);
-                        me->MonsterSay("Aysa and Ji have retrieved the spirits and brought them here. You are to go with them, speak to the great Shen-zin Su, and do what must be done to save our people.", Language::LANG_UNIVERSAL, me);
+                        Talk(SAY_WOODS_SPIRITS);
 
                         events.ScheduleEvent(EVENT_MASTER_SHANG_XI_WOODS_TALK6, 5000);
                         break;
                     }
                     case EVENT_MASTER_SHANG_XI_WOODS_TALK6:
                     {
-                        me->MonsterSay("You've come far, my young student. I see within you a great hero. I leave the fate of this land to you.", Language::LANG_UNIVERSAL, me);
+                        Talk(SAY_WOODS_FAREWELL);
                         events.ScheduleEvent(EVENT_MASTER_SHANG_XI_WOODS_KNEEL, 5000);
                         break;
                     }
@@ -1779,6 +1787,14 @@ class npc_master_shang_xi_worthy_of_passing : public CreatureScript
 public:
     npc_master_shang_xi_worthy_of_passing() : CreatureScript("npc_master_shang_xi_worthy_of_passing") { }
 
+    enum masterShangXiWorthyTexts
+    {
+        SAY_WORTHY_COME = 0,
+        SAY_WORTHY_ELDERS_PATH = 1,
+        SAY_WORTHY_PROVE = 2,
+        SAY_WORTHY_GUARDIAN = 3,
+        SAY_WORTHY_STRONG = 4,
+    };
     enum masterShangXiWorthyEvents
     {
         EVENT_WORTHY_TALK1 = 1,
@@ -1832,7 +1848,7 @@ public:
                 {
                     case EVENT_WORTHY_TALK1:
                     {
-                        me->MonsterSay("Come child. We have one final journey to take together before your training is complete.", Language::LANG_UNIVERSAL, me);
+                        Talk(SAY_WORTHY_COME);
                         events.ScheduleEvent(EVENT_WORTHY_MOVE_POS1, 5000);
                         break;
                     }
@@ -1869,7 +1885,7 @@ public:
                     case EVENT_WORTHY_TALK2:
                     {
                         me->SetWalk(true);
-                        me->MonsterSay("Beyond the Elders' Path lies the Wood of Staves, a sacred place that only the worthy may enter.", Language::LANG_UNIVERSAL, me);
+                        Talk(SAY_WORTHY_ELDERS_PATH);
                         events.ScheduleEvent(EVENT_WORTHY_MOVE_POS6, 5000);
                         break;
                     }
@@ -1881,7 +1897,7 @@ public:
                     }
                     case EVENT_WORTHY_TALK3:
                     {
-                        me->MonsterSay("Of the many ways to prove your worth, I require the simplest of you now. I must know that you will fight for our people. I must know that you can keep them safe.", Language::LANG_UNIVERSAL, me);
+                        Talk(SAY_WORTHY_PROVE);
                         events.ScheduleEvent(EVENT_WORTHY_MOVE_POS7, 10000);
                         break;
                     }
@@ -1893,7 +1909,7 @@ public:
                     }
                     case EVENT_WORTHY_TALK4:
                     {
-                        me->MonsterSay("Defeat the Guardian of the Elders, and we may pass.", Language::LANG_UNIVERSAL, me);
+                        Talk(SAY_WORTHY_GUARDIAN);
                         me->GetMotionMaster()->MovePoint(8, masterShangXiWorthyPos8);
                         events.ScheduleEvent(EVENT_WORTHY_MOVE_POS8, 5000);
                         break;
@@ -1906,7 +1922,7 @@ public:
 
                     case EVENT_WORTHY_MOVE_POS9:
                     {
-                        me->MonsterSay("You've become strong indeed, child. This is good. You will need that strength soon.", Language::LANG_UNIVERSAL, me);
+                        Talk(SAY_WORTHY_STRONG);
                         me->GetMotionMaster()->MovePoint(11, masterShangXiWorthyPos10);
                         events.ScheduleEvent(EVENT_WORTHY_MOVE_POS10, 3000);
                         break;
