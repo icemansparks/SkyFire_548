@@ -2036,8 +2036,8 @@ struct ModifierTreeEntry
     uint32 ID;                                              // 0
     uint32 conditionType;                                   // 1
     uint32 conditionValue[2];                               // 2 - 3
-    //uint32 op;                                              // 4
-    // uint32 unk;                                          // 5
+    uint32 op;                                              // 4 ModifierTreeOperator
+    uint32 amount;                                          // 5 children MODIFIER_TREE_OPERATOR_ANY needs
     uint32 parent;                                          // 6
 };
 

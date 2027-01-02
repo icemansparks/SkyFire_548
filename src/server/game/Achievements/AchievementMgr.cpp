@@ -27,6 +27,7 @@
 #include "Language.h"
 #include "Map.h"
 #include "MapManager.h"
+#include "ModifierTreeRules.h"
 #include "ObjectMgr.h"
 #include "Player.h"
 #include "ReputationMgr.h"
@@ -2895,14 +2896,9 @@ bool AchievementMgr<T>::AdditionalRequirementsSatisfied(CriteriaEntry const* cri
     if (!condition)
         return true;
 
-    ModifierTreeEntryList const* list = sAchievementMgr->GetModifierTreeByModifierId(condition->ID);
-
-    if (!list)
-        return true;
-
-    for (ModifierTreeEntryList::const_iterator iter = list->begin(); iter != list->end(); ++iter)
+    // One plain condition, before its "not". Clears judged when the core cannot tell.
+    auto const conditionMet = [&](ModifierTreeEntry const* tree, bool& judged) -> bool
     {
-        ModifierTreeEntry const* tree = (*iter);
         uint32 reqType = tree->conditionType;
         uint32 reqValue = tree->conditionValue[0];
         uint32 battlePetPayload = uint32(miscValue3);
@@ -3041,6 +3037,21 @@ bool AchievementMgr<T>::AdditionalRequirementsSatisfied(CriteriaEntry const* cri
                 if (!referencePlayer->GetGroup() || !referencePlayer->GetGroup()->IsGuildGroup(referencePlayer->GetGuildId(), referencePlayer))
                     return false;
                 break;
+            case ACHIEVEMENT_CRITERIA_ADDITIONAL_CONDITION_WORLD_STATE: // 67
+            {
+                // A state no script has set on this map is unknown, not 0: refusing it would make every
+                // achievement without a script impossible.
+                Map const* map = referencePlayer->GetMap();
+                if (!map->HasWorldState(reqValue))
+                    judged = false;
+                else if (!map->GetWorldState(reqValue))
+                    return false;
+                break;
+            }
+            case ACHIEVEMENT_CRITERIA_ADDITIONAL_CONDITION_MAP_DIFFICULTY_ID: // 68
+                if (uint32(referencePlayer->GetMap()->GetDifficulty()) != reqValue)
+                    return false;
+                break;
             case ACHIEVEMENT_CRITERIA_ADDITIONAL_CONDITION_BATTLE_PET_FAMILY: // 78
                 if (reqValue >= 32 || !(uint32(miscValue2) & (uint32(1) << reqValue)))
                     return false;
@@ -3073,10 +3084,17 @@ bool AchievementMgr<T>::AdditionalRequirementsSatisfied(CriteriaEntry const* cri
                     return false;
                 break;
             default:
+                judged = false;
                 break;
         }
-    }
-    return true;
+
+        return true;
+    };
+
+    // A condition the core cannot judge does not refuse the criterion.
+    return ModifierTreeRules::Evaluate(condition, conditionMet,
+        [](uint32 id) { return sAchievementMgr->GetModifierTreeByModifierId(id); },
+        [](uint32 id) { return sModifierTreeStore.LookupEntry(id); }) != ModifierTreeRules::RESULT_NOT_MET;
 }
 
 char const* AchievementGlobalMgr::GetCriteriaTypeString(uint32 type)
