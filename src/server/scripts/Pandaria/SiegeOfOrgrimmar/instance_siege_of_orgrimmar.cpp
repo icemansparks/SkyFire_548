@@ -24,6 +24,11 @@ enum SiegeOfOrgrimmarChestState
     CHEST_OPENED      = 2
 };
 
+enum SiegeOfOrgrimmarCreatures
+{
+    NPC_IMMERSEUS = 71543
+};
+
 struct SiegeOfOrgrimmarChest
 {
     uint32 Boss;
@@ -34,7 +39,7 @@ struct SiegeOfOrgrimmarChest
 // The index is the chest's place in the saved data
 SiegeOfOrgrimmarChest const BossChests[] =
 {
-    { 71543, 232092, 233028 }, // Immerseus
+    { NPC_IMMERSEUS, 232092, 233028 },
     { 71734, 232164, 233029 }, // Sha of Pride
     { 71889, 232166, 233030 }  // Spoils of Pandaria: not attackable, its encounter has to kill it at the end
 };
@@ -63,7 +68,7 @@ struct SiegeOfOrgrimmarBossCreature
 // A boss of several creatures is defeated when all of them are dead
 SiegeOfOrgrimmarBossCreature const BossCreatures[] =
 {
-    { 71543, DATA_IMMERSEUS },
+    { NPC_IMMERSEUS, DATA_IMMERSEUS },
     { 71475, DATA_FALLEN_PROTECTORS },      // Rook Stonetoe
     { 71479, DATA_FALLEN_PROTECTORS },      // He Softfoot
     { 71480, DATA_FALLEN_PROTECTORS },      // Sun Tenderheart
@@ -76,6 +81,18 @@ SiegeOfOrgrimmarBossCreature const BossCreatures[] =
 };
 
 uint32 const MAX_BOSS_CREATURES = sizeof(BossCreatures) / sizeof(BossCreatures[0]);
+
+enum SiegeOfOrgrimmarSpells
+{
+    // Not in the 5.4.8 client: the criteria of the wing and boss achievements name it as their spell target
+    SPELL_IMMERSEUS_KILL_CREDIT = 145889
+};
+
+enum SiegeOfOrgrimmarWorldStates
+{
+    // No More Tears: 1 once the raid has killed 10 Tears of the Vale
+    WORLDSTATE_NO_MORE_TEARS = 14463
+};
 
 // Norushen, the Spoils of Pandaria and the Paragons of the Klaxxi have no encounter, and the
 // events that open some doors on the way have no script. Until they do, such a door opens at the
@@ -127,6 +144,10 @@ class instance_siege_of_orgrimmar : public InstanceMapScript
             {
                 SetBossNumber(MAX_DOOR_BOSSES);
                 LoadDoorData(SiegeDoors);
+
+                // Nothing counts the Tears yet. An unset state passes, and every kill would earn the achievement
+                instance->SetWorldState(WORLDSTATE_NO_MORE_TEARS, 0);
+
                 for (uint32 i = 0; i < MAX_DOOR_BOSSES; ++i)
                     SetBossState(i, NOT_STARTED);
 
@@ -217,6 +238,9 @@ class instance_siege_of_orgrimmar : public InstanceMapScript
                     return;
 
                 UpdateDefeatedBoss(creature);
+
+                if (creature->GetEntry() == NPC_IMMERSEUS)
+                    DoUpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_BE_SPELL_TARGET, SPELL_IMMERSEUS_KILL_CREDIT);
 
                 for (uint32 i = 0; i < MAX_BOSS_CHESTS; ++i)
                 {
