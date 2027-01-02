@@ -60,6 +60,78 @@ namespace
 
         return uint32(seconds);
     }
+
+    bool IsWholeDays(uint32 minutes)
+    {
+        return minutes && minutes % (24 * 60) == 0;
+    }
+
+    bool GetIntervalStart(time_t firstStart, uint32 occurenceMinutes, int64 index, time_t& start)
+    {
+        if (index > 0 && IsWholeDays(occurenceMinutes))
+            return AddLocalMinutes(firstStart, uint32(index * occurenceMinutes), start);
+
+        start = firstStart + time_t(index * occurenceMinutes * 60);
+        return true;
+    }
+
+    // The period containing currentTime; 0 before firstStart.
+    int64 GetIntervalIndex(time_t currentTime, time_t firstStart, uint32 occurenceMinutes)
+    {
+        if (!occurenceMinutes || currentTime <= firstStart)
+            return 0;
+
+        // A clock change moves a local start by an hour, so the real-time quotient can be one period off.
+        int64 index = (currentTime - firstStart) / (int64(occurenceMinutes) * 60);
+        time_t start;
+        if (GetIntervalStart(firstStart, occurenceMinutes, index, start) && start > currentTime)
+            return index - 1;
+        if (GetIntervalStart(firstStart, occurenceMinutes, index + 1, start) && start <= currentTime)
+            return index + 1;
+        return index;
+    }
+}
+
+bool GameEventSchedule::GetIntervalWindow(time_t currentTime, time_t firstStart, uint32 occurenceMinutes, uint32 durationMinutes, EventWindow& window)
+{
+    if (!durationMinutes || currentTime < firstStart
+        || !GetIntervalStart(firstStart, occurenceMinutes, GetIntervalIndex(currentTime, firstStart, occurenceMinutes), window.Start))
+        return false;
+
+    if (IsWholeDays(occurenceMinutes))
+        return AddLocalMinutes(window.Start, durationMinutes, window.End);
+
+    window.End = window.Start + time_t(durationMinutes) * 60;
+    return true;
+}
+
+bool GameEventSchedule::IsIntervalActive(time_t currentTime, time_t firstStart, uint32 occurenceMinutes, uint32 durationMinutes)
+{
+    EventWindow window;
+    return GetIntervalWindow(currentTime, firstStart, occurenceMinutes, durationMinutes, window) && currentTime < window.End;
+}
+
+uint32 GameEventSchedule::GetSecondsUntilIntervalTransition(time_t currentTime, time_t firstStart, uint32 occurenceMinutes, uint32 durationMinutes)
+{
+    if (currentTime < firstStart)
+        return GetSecondsUntil(currentTime, firstStart);
+
+    EventWindow window;
+    if (!GetIntervalWindow(currentTime, firstStart, occurenceMinutes, durationMinutes, window))
+        return 0;
+    if (currentTime < window.End)
+        return GetSecondsUntil(currentTime, window.End);
+
+    time_t next;
+    int64 index = GetIntervalIndex(currentTime, firstStart, occurenceMinutes);
+    return GetIntervalStart(firstStart, occurenceMinutes, index + 1, next) ? GetSecondsUntil(currentTime, next) : 0;
+}
+
+time_t GameEventSchedule::GetStoppedIntervalStart(time_t currentTime, uint32 occurenceMinutes, uint32 durationMinutes)
+{
+    time_t start = currentTime - time_t(durationMinutes) * 60;
+    // When the clocks went back during that span, its local end is still an hour away.
+    return IsIntervalActive(currentTime, start, occurenceMinutes, durationMinutes) ? start - 3600 : start;
 }
 
 bool GameEventSchedule::GetMonthlyFirstWeekdayWindow(time_t currentTime, int weekday, uint32 durationMinutes, EventWindow& window)

@@ -855,6 +855,8 @@ target_include_directories(game_event_schedule_tests PRIVATE
 )
 
 add_test(NAME game_event_schedule_tests COMMAND game_event_schedule_tests)
+# A zone with clock changes: intervals must keep their local time across them.
+set_tests_properties(game_event_schedule_tests PROPERTIES ENVIRONMENT "TZ=CET-1CEST,M3.5.0,M10.5.0/3")
 
 add_executable(game_domain_tests
   ${CMAKE_SOURCE_DIR}/src/server/game/Entities/Player/PlayerRestState.cpp

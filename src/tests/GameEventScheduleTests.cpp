@@ -185,6 +185,67 @@ namespace
         return passed;
     }
 
+    bool TestIntervals()
+    {
+        bool passed = true;
+        uint32 const week = 7 * 24 * 60;
+        // CMake runs this test in a time zone with clock changes; without them it proves nothing.
+        passed &= Expect(MakeLocalTime(2027, 7, 1) - MakeLocalTime(2027, 1, 1) != 181 * 24 * 3600, "The test time zone must have daylight saving");
+
+        // The derby repeats weekly for one hour, a Call to Arms every 11 weeks for 96 hours.
+        struct { time_t First; uint32 Weeks; uint32 Minutes; int Weekday; int Hour; } const events[] =
+        {
+            { MakeLocalTime(2027, 1, 2, 14), 1, 60, 6, 14 },
+            { MakeLocalTime(2027, 1, 1), 11, 5760, 5, 0 }
+        };
+        for (auto const& event : events)
+        {
+            uint32 const period = event.Weeks * week;
+            time_t start = event.First;
+            for (int i = 1; i <= 500; ++i)
+            {
+                tm date;
+                Skyfire::LocalTime(event.First, date);
+                int year = date.tm_year + 1900, month = date.tm_mon + 1, day = date.tm_mday;
+                time_t const end = MakeLocalTime(year, month, day + (i - 1) * event.Weeks * 7, event.Hour, event.Minutes);
+                time_t const next = MakeLocalTime(year, month, day + i * event.Weeks * 7, event.Hour);
+                Skyfire::LocalTime(start, date);
+                passed &= Expect(date.tm_wday == event.Weekday && date.tm_hour == event.Hour, "An interval start must keep its local weekday and hour");
+                passed &= Expect(GameEventSchedule::IsIntervalActive(start, event.First, period, event.Minutes)
+                    && GameEventSchedule::IsIntervalActive(end - 1, event.First, period, event.Minutes)
+                    && !GameEventSchedule::IsIntervalActive(end, event.First, period, event.Minutes)
+                    && !GameEventSchedule::IsIntervalActive(next - 1, event.First, period, event.Minutes), "Interval boundaries failed across a clock change");
+                passed &= Expect(start + GameEventSchedule::GetSecondsUntilIntervalTransition(start, event.First, period, event.Minutes) == end
+                    && end + GameEventSchedule::GetSecondsUntilIntervalTransition(end, event.First, period, event.Minutes) == next,
+                    "Interval transitions must use the same calendar as activity checks");
+                start = next;
+            }
+        }
+
+        // A Call to Arms stopped by hand stays stopped, also when the clocks changed in the 96 hours before.
+        for (int day = 0; day < 365; ++day)
+        {
+            time_t const stop = MakeLocalTime(2027, 1, 1 + day, 12);
+            time_t const stopped = GameEventSchedule::GetStoppedIntervalStart(stop, 11 * week, 5760);
+            passed &= Expect(!GameEventSchedule::IsIntervalActive(stop, stopped, 11 * week, 5760)
+                && GameEventSchedule::GetSecondsUntilIntervalTransition(stop, stopped, 11 * week, 5760) > 72 * 24 * 3600,
+                "A stopped interval must wait for its next period");
+        }
+
+        // An event every three hours keeps its real-time period.
+        time_t const first = MakeLocalTime(2027, 1, 1);
+        time_t const summer = first + 200 * 24 * 3600;
+        passed &= Expect(GameEventSchedule::IsIntervalActive(summer, first, 180, 15)
+            && !GameEventSchedule::IsIntervalActive(summer - 1, first, 180, 15)
+            && GameEventSchedule::GetSecondsUntilIntervalTransition(summer + 900, first, 180, 15) == 165 * 60,
+            "An interval shorter than a day must not follow the clock change");
+        passed &= Expect(!GameEventSchedule::IsIntervalActive(first - 1, first, week, 60)
+            && GameEventSchedule::GetSecondsUntilIntervalTransition(first - 1, first, week, 60) == 1, "An interval must not run before its first start");
+        passed &= Expect(GameEventSchedule::IsIntervalActive(first, first, 0, 60)
+            && GameEventSchedule::GetSecondsUntilIntervalTransition(first + 3600, first, 0, 60) == 0, "An event without a period must run once");
+        return passed;
+    }
+
     bool TestPiratesDay()
     {
         bool passed=true;
@@ -238,6 +299,7 @@ int main()
 {
     bool passed = true;
     passed &= TestPiratesDay();
+    passed &= TestIntervals();
     passed &= TestWeeklyFishing();
     passed &= TestPilgrimsBounty();
     passed &= TestSeptemberBoundaries();

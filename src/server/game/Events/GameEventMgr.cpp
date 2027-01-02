@@ -150,9 +150,8 @@ bool GameEventMgr::CheckOneGameEvent(uint16 entry) const
                     && GameEventSchedule::IsMonthlyFirstWeekdayActive(currenttime, 0, event.length);
 
             // Get the event information
-            return event.start < currenttime
-                && currenttime < event.end
-                && (currenttime - event.start) % (event.occurence * MINUTE) < event.length * MINUTE;
+            return currenttime < event.end
+                && GameEventSchedule::IsIntervalActive(currenttime, event.start, event.occurence, event.length);
         }
         // if the state is conditions or nextphase, then the event should be active
         case GAMEEVENT_WORLD_CONDITIONS:
@@ -246,13 +245,11 @@ uint32 GameEventMgr::NextCheck(uint16 entry) const
         return delay;
     }
 
-    uint32 delay;
-    // in event, we return the end of it
-    if ((((currenttime - mGameEvent[entry].start) % (mGameEvent[entry].occurence * 60)) < (mGameEvent[entry].length * 60)))
-        // we return the delay before it ends
-        delay = (mGameEvent[entry].length * MINUTE) - ((currenttime - mGameEvent[entry].start) % (mGameEvent[entry].occurence * MINUTE));
-    else                                                    // not in window, we return the delay before next start
-        delay = (mGameEvent[entry].occurence * MINUTE) - ((currenttime - mGameEvent[entry].start) % (mGameEvent[entry].occurence * MINUTE));
+    // the end of the running window, or else the next start
+    uint32 delay = GameEventSchedule::GetSecondsUntilIntervalTransition(currenttime, mGameEvent[entry].start,
+        mGameEvent[entry].occurence, mGameEvent[entry].length);
+    if (!delay)
+        return max_ge_check_delay;
     // In case the end is before next check
     if (mGameEvent[entry].end < time_t(currenttime + delay))
         return uint32(mGameEvent[entry].end - currenttime);
@@ -363,7 +360,7 @@ void GameEventMgr::StopEvent(uint16 event_id, bool overwrite)
         }
         else
         {
-            data.start = time(NULL) - data.length * MINUTE;
+            data.start = GameEventSchedule::GetStoppedIntervalStart(time(NULL), data.occurence, data.length);
             if (data.end <= data.start)
                 data.end = data.start + time_t(data.length) * MINUTE;
         }
