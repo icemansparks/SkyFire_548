@@ -38,6 +38,10 @@ int main()
     CHECK(WugouNeedsPair(true,true,false,false,true,false)); // Recover finished followers, not another splash.
     CHECK(!WugouNeedsPair(true,true,false,false,true,true));CHECK(!WugouNeedsPair(false,true,true,true,false,false));
     CHECK(!WugouNeedsPair(true,false,true,true,false,false));CHECK(!WugouNeedsPair(true,true,false,false,false,false));
+    CHECK(WugouPairComplete(3,0));CHECK(!WugouPairComplete(2,0));CHECK(!WugouPairComplete(1,0));
+    CHECK(WugouPairComplete(2,ShuBit));CHECK(!WugouPairComplete(0,ShuBit)); // Shu sent ahead, Wugou still due.
+    CHECK(WugouPairComplete(1,WugouBit));CHECK(!WugouPairComplete(0,WugouBit));
+    CHECK(WugouPairComplete(0,ShuBit|WugouBit)); // Both delivered: nothing to summon again.
     CHECK(WugouOwns(42,42));CHECK(!WugouOwns(0,42));CHECK(!WugouOwns(42,43));
     CHECK(WugouCanCredit(true,true,true,true));
     CHECK(!WugouCanCredit(false,true,true,true));CHECK(!WugouCanCredit(true,false,true,true));

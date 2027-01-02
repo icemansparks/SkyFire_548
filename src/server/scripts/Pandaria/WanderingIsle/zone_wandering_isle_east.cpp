@@ -561,7 +561,10 @@ namespace
 {
 constexpr uint32 WakeQuest = 29774, TempleQuest = 29775;
 constexpr uint32 FarmShu = 55556, FarmWugou = 55539, PersonalShu = 55558, PersonalWugou = 60916;
-constexpr uint32 SplashHit = 1, WakeEarth = 2, FollowOwner = 3;
+constexpr uint32 SplashHit = 1, WakeEarth = 2, FollowOwner = 3, RunAhead = 4;
+// Followers each player has brought to the temple. Only the island's own map update and
+// world-thread handlers (area triggers, logout, map change) touch it, never both at once.
+std::unordered_map<uint64,uint8> aheadByPlayer;
 
 bool Finished(Player const* player)
 {
@@ -574,7 +577,16 @@ bool NeedsPair(Player* player)
         player->GetQuestStatus(WakeQuest)==QUEST_STATUS_INCOMPLETE,Asked(player),Finished(player),
         player->GetQuestRewardStatus(TempleQuest));
 }
-
+bool BringsPairToTemple(Player const* player)
+{
+    QuestStatus status = player->GetQuestStatus(TempleQuest);
+    return status==QUEST_STATUS_INCOMPLETE || status==QUEST_STATUS_COMPLETE;
+}
+uint8 SentAhead(Player const* player)
+{
+    auto itr = aheadByPlayer.find(player->GetGUID());
+    return itr==aheadByPlayer.end() ? 0 : itr->second;
+}
 
 void EndPair(Player* player)
 {
@@ -592,6 +604,7 @@ struct FarmAI : ScriptedAI
     bool CanBeSeenBy(Player const* player) const OVERRIDE
     {
         if (player->GetQuestRewardStatus(TempleQuest)) return false;
+        if (SentAhead(player) & (me->GetEntry()==FarmWugou ? WanderingIsle::WugouBit : WanderingIsle::ShuBit)) return false;
         if (me->GetEntry()==FarmWugou) return !FindPersonalActor(player,PersonalWugou);
         bool poolFollower = FindPersonalActor(player,55213) != nullptr;
         return WanderingIsle::ShuFarmVisible(player->GetQuestRewardStatus(29680),poolFollower) && !FindPersonalActor(player,PersonalShu);
@@ -630,7 +643,7 @@ struct WakeActorAI : ScriptedAI
     WanderingIsle::WugouClock clock;
     uint32 elapsed = 0, inspect = 0, retrySplash = 0;
     uint64 followTarget = 0;
-    bool walked = false, splashed = false, awake = false, following = false;
+    bool walked = false, splashed = false, awake = false, following = false, leaving = false;
     void EnterEvadeMode() OVERRIDE
     {
         // SummonGuardian calls this after IsSummonedBy. The generic evade
@@ -670,7 +683,8 @@ struct WakeActorAI : ScriptedAI
     {
         Player* player = summoner ? summoner->ToPlayer() : nullptr;
         if (!player || player->GetMapId()!=860 || !player->IsAlive() || player->GetQuestRewardStatus(TempleQuest) ||
-            (player->GetQuestStatus(WakeQuest)!=QUEST_STATUS_INCOMPLETE && !Finished(player))) { me->DespawnOrUnsummon(); return; }
+            (player->GetQuestStatus(WakeQuest)!=QUEST_STATUS_INCOMPLETE && !Finished(player)) ||
+            (SentAhead(player) & (water ? WanderingIsle::ShuBit : WanderingIsle::WugouBit))) { me->DespawnOrUnsummon(); return; }
         std::list<TempSummon*> old = player->GetSummons();
         for (TempSummon* actor : old)
             if (actor!=me && actor->GetEntry()==me->GetEntry()) actor->DespawnOrUnsummon();
@@ -701,6 +715,14 @@ struct WakeActorAI : ScriptedAI
             Wake();
             if (Player* player = ObjectAccessor::GetPlayer(*me,SummonerGuid(me))) MatchFollow(player);
         }
+        if (type==RunAhead && !leaving)
+        {
+            leaving = true;
+            WanderingIsle::WugouPoint const& point = water ? WanderingIsle::ShuTemplePoint : WanderingIsle::WugouTemplePoint;
+            me->GetMotionMaster()->Clear();
+            me->GetMotionMaster()->MovePoint(0,point.x,point.y,point.z);
+            me->DespawnOrUnsummon(water ? 7000 : 4000);
+        }
     }
     void UpdateAI(uint32 diff) OVERRIDE
     {
@@ -710,6 +732,7 @@ struct WakeActorAI : ScriptedAI
             if (player) EndPair(player); else me->DespawnOrUnsummon();
             return;
         }
+        if (leaving) return;
         if (following)
         {
             if (inspect>diff) inspect-=diff;
@@ -832,7 +855,15 @@ class WakeRecovery : public PlayerScript
     std::unordered_map<uint64,State> states;
 public:
     WakeRecovery() : PlayerScript("player_wugou_wake_recovery") { }
-    void OnLogout(Player* player) OVERRIDE { states.erase(player->GetGUID()); }
+    void OnLogout(Player* player) OVERRIDE
+    {
+        states.erase(player->GetGUID());
+        aheadByPlayer.erase(player->GetGUID());
+    }
+    void OnMapChanged(Player* player) OVERRIDE
+    {
+        if (player->GetMapId()!=860) aheadByPlayer.erase(player->GetGUID());
+    }
     void OnUpdate(Player* player, uint32 diff) OVERRIDE
     {
         if (player->GetMapId()!=860)
@@ -843,9 +874,11 @@ public:
         State& state = states[player->GetGUID()];
         if (state.timer>diff) { state.timer-=diff; return; }
         state.timer = 1000;
+        // Turned in or abandoned: drop the summon auras too, and let an abandoned quest get its pair back.
+        if (!BringsPairToTemple(player) && aheadByPlayer.erase(player->GetGUID())) EndPair(player);
         uint8 actors = (FindPersonalActor(player,PersonalShu) ? 1 : 0) | (FindPersonalActor(player,PersonalWugou) ? 2 : 0);
         if (!NeedsPair(player)) { if (actors) EndPair(player); }
-        else if (actors!=3)
+        else if (!WanderingIsle::WugouPairComplete(actors,SentAhead(player)))
         {
             state.timer = 5000;
             EndPair(player);
@@ -855,6 +888,24 @@ public:
         if (actors!=state.actors) { state.actors=actors; player->UpdateObjectVisibility(); }
     }
 };
+
+// 7116 at_mandori_village_shu, on the way up to the Temple of Five Dawns
+// 7858 at_mandori_village_wugou, inside it
+class TempleArrival : public AreaTriggerScript
+{
+    uint32 const entry;
+    uint8 const bit;
+public:
+    TempleArrival(char const* name, uint32 entry, uint8 bit) : AreaTriggerScript(name), entry(entry), bit(bit) { }
+    bool OnTrigger(Player* player, AreaTriggerEntry const* /*trigger*/) OVERRIDE
+    {
+        if (!BringsPairToTemple(player)) return false;
+        // Kept even while the follower is missing, so the recovery does not bring it back in here.
+        aheadByPlayer[player->GetGUID()] |= bit;
+        if (Creature* follower = FindPersonalActor(player,entry)) follower->AI()->SetData(RunAhead,1);
+        return true;
+    }
+};
 }
 void AddSC_wugou_wake_scene()
 {
@@ -862,6 +913,8 @@ void AddSC_wugou_wake_scene()
     new WakeActorScript("npc_shu_wugou_scene");
     new WakeActorScript("npc_wugou_wake_actor");
     new WakeDestination(); new WakeSplash(); new WakeRecovery();
+    new TempleArrival("at_mandori_village_shu",PersonalShu,WanderingIsle::ShuBit);
+    new TempleArrival("at_mandori_village_wugou",PersonalWugou,WanderingIsle::WugouBit);
 }
 }
 }
