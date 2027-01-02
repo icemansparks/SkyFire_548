@@ -209,7 +209,17 @@ inline bool WugouCanCredit(bool incomplete, bool asked, bool splashHit, bool awa
 {
     return incomplete && asked && splashHit && awake;
 }
+// One bit per follower. A follower sent ahead into the temple is no longer due at the player's side.
+constexpr std::uint8_t ShuBit = 1, WugouBit = 2;
+inline bool WugouPairComplete(std::uint8_t actors, std::uint8_t sentAhead)
+{
+    std::uint8_t due = (ShuBit | WugouBit) & ~sentAhead;
+    return (actors & due) == due;
+}
 struct WugouPoint { float x,y,z; };
+// Where each follower runs when the player brings it to the Temple of Five Dawns.
+static WugouPoint const ShuTemplePoint = {880.8524f,3606.0269f,192.22139f};
+static WugouPoint const WugouTemplePoint = {927.5729f,3610.2399f,196.4969f};
 // Actual ground positions/waypoints from the personal Shu's approach spline.
 static WugouPoint const WugouApproach[] = {
     {661.7318f,3133.7173f,88.8208f}, {659.2318f,3131.9673f,89.3208f},
