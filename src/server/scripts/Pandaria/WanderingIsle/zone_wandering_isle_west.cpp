@@ -625,10 +625,6 @@ bool OwnerSees(Creature* actor,Player const* player)
 }
 Creature* Boss(WorldObject* actor) { return actor->FindNearestCreature(55786,120.0f); }
 SkiesPhase Phase(Creature* boss) { return boss ? SkiesPhase(boss->AI()->GetData(1)) : SkiesPhase::Defeated; }
-void Say(Creature* actor,Player* player,char const* text)
-{
-    WorldPacket packet;ChatHandler::BuildChatPacket(packet,ChatMsg::CHAT_MSG_MONSTER_SAY,Language::LANG_UNIVERSAL,actor,player,text);player->SendDirectMessage(&packet);
-}
 
 class ZhaoRen : public CreatureScript
 {
@@ -691,17 +687,18 @@ class ZhaoRen : public CreatureScript
                 caster ? caster->GetEntry() : 0,caster && caster->ToPlayer() ? 1u : 0u,me->GetHealth(),me->GetMaxHealth());
             if (++hits==3) praise=1500;
         }
-        void Praise(char const* text)
+        void Praise(uint8 group,uint8 id=0)
         {
             if (Creature* aysa=me->FindNearestCreature(64506,100.0f))
                 for (uint64 guid : contributors)
                     if (Player* player=ObjectAccessor::GetPlayer(*me,guid))
-                        if (Active(player) && player->IsAlive() && me->IsWithinDistInMap(player,100.0f)) Say(aysa,player,text);
+                        if (Active(player) && player->IsAlive() && me->IsWithinDistInMap(player,100.0f))
+                            WanderingIsle::SayTo(aysa,player,group,ChatMsg::CHAT_MSG_MONSTER_SAY,id);
         }
         void Ground()
         {
             phase=SkiesPhase::Ground;++landings;swept=false;groundTimer=WanderingIsle::SkiesStunTime;
-            me->CastSpell(me,125992,true);Praise(landings==1 ? "You've done it!  Now quickly, lets attack it while it's grounded." : "It's down!  Let's finish it off.");
+            me->CastSpell(me,125992,true);Praise(1,landings==1 ? 0 : 1);
         }
         void UpdateAI(uint32 diff) OVERRIDE
         {
@@ -719,7 +716,7 @@ class ZhaoRen : public CreatureScript
             if (phase==SkiesPhase::Flying && !circling && me->movespline->Finalized()) Circle();
             if (praise)
             {
-                if (praise>diff) praise-=diff;else { praise=0;Praise("That's the way to do it!"); }
+                if (praise>diff) praise-=diff;else { praise=0;Praise(0); }
             }
             if (phase==SkiesPhase::Flying && WanderingIsle::SkiesLandingDue(me->GetHealth(),me->GetMaxHealth(),landings))
             {
@@ -1096,14 +1093,6 @@ Creature* Ride(Player const* p)
 {
     auto i=rides.find(p->GetGUID());return i==rides.end() ? nullptr : ObjectAccessor::GetCreature(*p,i->second);
 }
-void Speak(Creature* c,Player* p,char const* words,uint32 sound,bool yell=false)
-{
-    std::string text=words;
-    for (char const* token : {"$n","$p"})
-        for (std::size_t pos=0;(pos=text.find(token,pos))!=std::string::npos;pos+=p->GetName().size()) text.replace(pos,2,p->GetName());
-    WorldPacket packet;ChatHandler::BuildChatPacket(packet,yell ? ChatMsg::CHAT_MSG_MONSTER_YELL : ChatMsg::CHAT_MSG_MONSTER_SAY,Language::LANG_UNIVERSAL,c,p,text);
-    p->SendDirectMessage(&packet);if (sound) p->SendPlaySound(sound,true);
-}
 void StartFor(Player* p)
 {
     if (!p || !p->IsAlive() || p->GetMapId()!=860 || !Eligible(p) || p->IsInCombat() || p->GetVehicle() || Ride(p) || p->GetDistance(Launch)>25.0f) return;
@@ -1273,7 +1262,7 @@ class BalloonVehicle : public CreatureScript
                 BalloonLine const& speech=BalloonLines[line++];
                 Creature* speaker=speech.entry==56660 ? Passenger(BalloonJiSeat) : speech.entry==56661 ? Passenger(BalloonAysaSeat) : ObjectAccessor::GetCreature(*me,voice);
                 if (!speaker) { abort=true;break; }
-                Speak(speaker,p,speech.text,speech.sound,speech.yell);
+                SayTo(speaker,p,speech.group,speech.yell ? ChatMsg::CHAT_MSG_MONSTER_YELL : ChatMsg::CHAT_MSG_MONSTER_SAY);
             }
             if (leg==3 && elapsed>=BalloonFinishTime && me->movespline->Finalized() && line==sizeof(BalloonLines)/sizeof(BalloonLine)) Cleanup(true);
         }
@@ -1337,7 +1326,7 @@ public:
     CreatureAI* GetAI(Creature* c) const OVERRIDE { return new AI(c); }
     bool OnQuestAccept(Player* p,Creature* c,Quest const* q) OVERRIDE
     {
-        if (q->GetQuestId()==BalloonQuest) { Speak(c,p,"Hop in.",0);StartFor(p); }
+        if (q->GetQuestId()==BalloonQuest) { SayTo(c,p,1);StartFor(p); }
         return true;
     }
 };

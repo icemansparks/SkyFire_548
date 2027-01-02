@@ -25,9 +25,15 @@ int main()
     CHECK(BalloonLegs[2].duration==42320 && BalloonLegs[3].duration==29142);
     CHECK(BalloonLines[0].entry==56660 && BalloonLines[0].at==93);
     CHECK(BalloonLines[7].entry==56661);
-    bool shen=false;
-    for (auto const& line : BalloonLines) if (line.entry==56676) { shen=true;CHECK(line.sound>=27822 && line.sound<=27827); }
-    CHECK(shen);
+    unsigned ji=0,aysa=0,shen=0;
+    for (auto const& line : BalloonLines)
+    {
+        unsigned& next=line.entry==56660 ? ji : line.entry==56661 ? aysa : shen;
+        CHECK(line.entry==56660 || line.entry==56661 || line.entry==56676);
+        CHECK(line.group==next++);
+        CHECK(line.yell==(line.entry==56661 && line.group>=3 && line.group<=6));
+    }
+    CHECK(ji==7 && aysa==11 && shen==6);
     for (unsigned i=1;i<sizeof(BalloonLines)/sizeof(BalloonLine);++i) CHECK(BalloonLines[i].at>BalloonLines[i-1].at);
     CHECK(BalloonLines[23].at<BalloonFinishTime);
     return 0;

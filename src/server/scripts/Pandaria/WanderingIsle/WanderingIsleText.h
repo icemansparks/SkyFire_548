@@ -24,23 +24,25 @@ inline uint32 LineSound(uint32 entry, uint8 group, uint8 id)
 }
 
 // Sends one creature_text line, in the player's language and with the line's sound, to the scene's owner only.
-inline void SayTo(Creature* actor, Player* player, uint8 group, ChatMsg type = ChatMsg::CHAT_MSG_MONSTER_SAY)
+inline void SayTo(Creature* actor, Player* player, uint8 group, ChatMsg type = ChatMsg::CHAT_MSG_MONSTER_SAY,
+    uint8 id = 0)
 {
     if (!actor || !player) return;
     LocaleConstant const locale = player->GetSession()->GetSessionDbLocaleIndex();
-    std::string text = sCreatureTextMgr->GetLocalizedChatString(actor->GetEntry(), group, 0, locale);
+    std::string text = sCreatureTextMgr->GetLocalizedChatString(actor->GetEntry(), group, id, locale);
     if (text.empty())
     {
-        SF_LOG_ERROR("sql.sql", "WanderingIsle::SayTo: creature %u has no `creature_text` line in group %u.",
-            actor->GetEntry(), uint32(group));
+        SF_LOG_ERROR("sql.sql", "WanderingIsle::SayTo: creature %u has no `creature_text` line %u in group %u.",
+            actor->GetEntry(), uint32(id), uint32(group));
         return;
     }
-    for (size_t at = text.find("$n"); at != std::string::npos; at = text.find("$n", at + player->GetName().size()))
-        text.replace(at, 2, player->GetName());
+    for (char const* token : { "$n", "$p" })
+        for (size_t at = text.find(token); at != std::string::npos; at = text.find(token, at + player->GetName().size()))
+            text.replace(at, 2, player->GetName());
     WorldPacket packet;
     ChatHandler::BuildChatPacket(packet, type, Language::LANG_UNIVERSAL, actor, player, text, 0, "", locale);
     player->SendDirectMessage(&packet);
-    if (uint32 const sound = LineSound(actor->GetEntry(), group, 0)) actor->PlayDirectSound(sound, player);
+    if (uint32 const sound = LineSound(actor->GetEntry(), group, id)) player->SendPlaySound(sound, true);
 }
 }
 #endif

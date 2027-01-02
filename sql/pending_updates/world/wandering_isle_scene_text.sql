@@ -1,7 +1,7 @@
--- Lines of the Wandering Isle's Huo turn-in, Jojo Ironbrow, Dafeng and Fe-Feng scenes, read by
+-- Lines of the Wandering Isle's Huo turn-in, Jojo Ironbrow, Dafeng, Fe-Feng, balloon and Battle for the Skies scenes, read by
 -- the scripts in Pandaria/WanderingIsle.
 -- The English text is what the scripts had hardcoded.
-DELETE FROM `creature_text` WHERE (`entry`=54786 AND `groupid` BETWEEN 0 AND 6) OR (`entry` IN (57638,57669,57670,61126,61127) AND `groupid` IN (0,1)) OR (`entry`=55595 AND `groupid`=0) OR (`entry`=55744 AND `groupid` BETWEEN 0 AND 2) OR (`entry`=56134 AND `groupid` BETWEEN 0 AND 5);
+DELETE FROM `creature_text` WHERE (`entry`=54786 AND `groupid` BETWEEN 0 AND 6) OR (`entry` IN (57638,57669,57670,61126,61127) AND `groupid` IN (0,1)) OR (`entry`=55595 AND `groupid`=0) OR (`entry`=55744 AND `groupid` BETWEEN 0 AND 2) OR (`entry`=56134 AND `groupid` BETWEEN 0 AND 5) OR (`entry`=56660 AND `groupid` BETWEEN 0 AND 6) OR (`entry`=56661 AND `groupid` BETWEEN 0 AND 10) OR (`entry`=56662 AND `groupid`=1) OR (`entry`=56676 AND `groupid` BETWEEN 0 AND 5) OR (`entry`=64506 AND `groupid` IN (0,1));
 INSERT INTO `creature_text` (`entry`,`groupid`,`id`,`text`,`type`,`language`,`probability`,`emote`,`duration`,`sound`,`comment`) VALUES
 (54786,0,0,'Welcome, Huo. The people have missed your warmth.',12,0,100,2,0,27788,'Master Shang Xi'),
 (54786,1,0,'You have conquered every challenge I put before you, $n. You have found Huo and brought him safely to the temple.',12,0,100,1,0,27789,'Master Shang Xi'),
@@ -27,4 +27,32 @@ INSERT INTO `creature_text` (`entry`,`groupid`,`id`,`text`,`type`,`language`,`pr
 (56134,2,0,'That all you''ve got?!',12,0,100,5,0,27316,'Ji Firepaw'),
 (56134,3,0,'This monkey''s about to get slapped!',12,0,100,5,0,27317,'Ji Firepaw'),
 (56134,4,0,'And he''s down for the count! Good going.',12,0,100,5,0,27315,'Ji Firepaw'),
-(56134,5,0,'See you at the dock!',12,0,100,0,0,27319,'Ji Firepaw');
+(56134,5,0,'See you at the dock!',12,0,100,0,0,27319,'Ji Firepaw'),
+(56660,0,0,'$p, where''s Master Shang?',12,0,100,6,0,27297,'Ji Firepaw'),
+(56660,1,0,'Bah, let a pandaren hope, would you?  I''m going to miss the old man.',12,0,100,1,0,27298,'Ji Firepaw'),
+(56660,2,0,'When am I not respectful?  You hurt me, Aysa.',12,0,100,6,0,27299,'Ji Firepaw'),
+(56660,3,0,'A thorn?  And I left my tweezers at home.',12,0,100,6,0,27300,'Ji Firepaw'),
+(56660,4,0,'How could such a thing cause pain to something so large?',12,0,100,6,0,27301,'Ji Firepaw'),
+(56660,5,0,'Are you seeing what I''m seeing?!  Is that a boat?!',12,0,100,5,0,27302,'Ji Firepaw'),
+(56660,6,0,'And those aren''t pandaren down there.  They''ve got no fur.',12,0,100,5,0,27303,'Ji Firepaw'),
+(56661,0,0,'...Ji, they were in the Wood of Staves.  You know where Master Shang is now.',12,0,100,1,0,27431,'Aysa Cloudsinger'),
+(56661,1,0,'Ji, be respectful when we speak to Shen-zin Su.',12,0,100,1,0,27432,'Aysa Cloudsinger'),
+(56661,2,0,'I might if you embarrass us.',12,0,100,1,0,27433,'Aysa Cloudsinger'),
+(56661,3,0,'Shen-zin Su, we are the descendants of Liu Lang.  We''ve sensed your pain, and we want to help.',14,0,100,1,0,27434,'Aysa Cloudsinger'),
+(56661,4,0,'What ails you Shen-zin Su?  What can we do?',14,0,100,6,0,27435,'Aysa Cloudsinger'),
+(56661,5,0,'Of course, Shen-zin Su!  But your shell is large, and I do not know where this thorn could be.',14,0,100,1,0,27436,'Aysa Cloudsinger'),
+(56661,6,0,'We will find it, and we will remove it.  You have our word!',14,0,100,1,0,27437,'Aysa Cloudsinger'),
+(56661,7,0,'We''ll know soon enough.',12,0,100,1,0,27438,'Aysa Cloudsinger'),
+(56661,8,0,'It is a boat... a whole airship!  That''s a bigger thorn than I was expecting.',12,0,100,1,0,27439,'Aysa Cloudsinger'),
+(56661,9,0,'Someone has crashed into our island.  Removing this thorn may be more complicated than we thought.',12,0,100,1,0,27440,'Aysa Cloudsinger'),
+(56661,10,0,'We should let Elder Shaopai know and then plan our next move.',12,0,100,1,0,27441,'Aysa Cloudsinger'),
+(56662,1,0,'Hop in.',12,0,100,1,0,27429,'Aysa Cloudsinger'),
+(56676,0,0,'I am in pain, but it warms my heart that Liu Lang''s grandchildren have not forgotten me.',12,0,100,0,0,27822,'Shen-zin Su'),
+(56676,1,0,'There is a thorn in my side.  I cannot remove it.',12,0,100,0,0,27823,'Shen-zin Su'),
+(56676,2,0,'The pain is unbearable, and I can no longer swim straight.',12,0,100,0,0,27824,'Shen-zin Su'),
+(56676,3,0,'Please grandchildren, can you remove this thorn?  I cannot do so on my own.',12,0,100,0,0,27825,'Shen-zin Su'),
+(56676,4,0,'It is in the forest where your feet do not walk.  Continue along the mountains and you will find it.',12,0,100,0,0,27826,'Shen-zin Su'),
+(56676,5,0,'Thank you, grandchildren.',12,0,100,0,0,27827,'Shen-zin Su'),
+(64506,0,0,'That''s the way to do it!',12,0,100,0,0,27380,'Aysa Cloudsinger'),
+(64506,1,0,'You''ve done it!  Now quickly, lets attack it while it''s grounded.',12,0,100,0,0,27381,'Aysa Cloudsinger'),
+(64506,1,1,'It''s down!  Let''s finish it off.',12,0,100,0,0,27382,'Aysa Cloudsinger');
