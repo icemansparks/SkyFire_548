@@ -27,6 +27,14 @@ namespace GameEventSchedule
     bool IsWeeklyDateActive(time_t currentTime, time_t firstStart, uint32 durationMinutes);
     uint32 GetSecondsUntilWeeklyDateTransition(time_t currentTime, time_t firstStart, uint32 durationMinutes);
 
+    // The latest window starting at or before currentTime. A period of whole days repeats at firstStart's local
+    // clock time across daylight-saving changes; a shorter one repeats in real time.
+    bool GetIntervalWindow(time_t currentTime, time_t firstStart, uint32 occurenceMinutes, uint32 durationMinutes, EventWindow& window);
+    bool IsIntervalActive(time_t currentTime, time_t firstStart, uint32 occurenceMinutes, uint32 durationMinutes);
+    uint32 GetSecondsUntilIntervalTransition(time_t currentTime, time_t firstStart, uint32 occurenceMinutes, uint32 durationMinutes);
+    // The latest first start whose window has ended by currentTime, for an event stopped by hand.
+    time_t GetStoppedIntervalStart(time_t currentTime, uint32 occurenceMinutes, uint32 durationMinutes);
+
     // Seven local calendar days, starting the Sunday before November's fourth Thursday.
     bool GetPilgrimsBountyWindow(time_t currentTime, EventWindow& window);
     bool IsPilgrimsBountyActive(time_t currentTime);
