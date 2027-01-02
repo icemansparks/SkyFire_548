@@ -12,6 +12,7 @@
 #include "MoveSpline.h"
 #include "MoveSplineInit.h"
 #include "ObjectAccessor.h"
+#include "ObjectMgr.h"
 #include "Player.h"
 #include "QuestDef.h"
 #include "ScriptMgr.h"
@@ -25,6 +26,7 @@
 #include "Timer.h"
 #include "Vehicle.h"
 #include "WorldSession.h"
+#include "WanderingIsleText.h"
 #include "zone_wandering_isle.h"
 #include "zone_wandering_isle_west.h"
 #include <cmath>
@@ -56,12 +58,6 @@ Creature* OwnJi(Player const* player)
         if (summon && summon->IsInWorld() && summon->IsAlive() &&
             summon->GetUInt32Value(UNIT_FIELD_CREATED_BY_SPELL)==105306) return summon;
     return nullptr;
-}
-void SayOwner(Creature* actor,Player* player,char const* text)
-{
-    WorldPacket packet;
-    ChatHandler::BuildChatPacket(packet,ChatMsg::CHAT_MSG_MONSTER_SAY,Language::LANG_UNIVERSAL,actor,player,text);
-    player->SendDirectMessage(&packet);
 }
 
 class HozenCombat : public CreatureScript
@@ -227,6 +223,8 @@ class JiGuardian : public CreatureScript
             me->SetOwnerGUID(player->GetGUID());
             // Retail keeps a 65558 summon GUID but exposes Ji's entry and model.
             me->SetEntry(56134);me->SetDisplayId(39637);
+            // SetEntry keeps the summoned entry's name, which would then speak his lines.
+            if (CreatureTemplate const* ji=sObjectMgr->GetCreatureTemplate(56134)) me->SetName(ji->Name);
             me->SetReactState(REACT_DEFENSIVE);me->SetWalk(false);
             me->CastSpell(me,105305,true);me->CastSpell(me,99203,true);
             me->GetMotionMaster()->Clear();me->GetMotionMaster()->MoveFollow(player,2.0f,PET_FOLLOW_ANGLE);
@@ -244,7 +242,7 @@ class JiGuardian : public CreatureScript
                 if (target->GetEntry()==55634 && !bossGuid)
                 {
                     bossGuid=target->GetGUID();bossTime=0;firstTaunt=false;secondTaunt=false;
-                    SayOwner(me,player,"Let's do this, monkeyface!");
+                    WanderingIsle::SayTo(me,player,1);
                 }
             }
         }
@@ -262,18 +260,18 @@ class JiGuardian : public CreatureScript
             if (intro)
             {
                 if (intro>diff) intro-=diff;
-                else { intro=0;SayOwner(me,player,"Let's tackle this one together!"); }
+                else { intro=0;WanderingIsle::SayTo(me,player,0); }
             }
             if (bossGuid)
             {
                 bossTime+=diff;
                 if (Creature* boss=ObjectAccessor::GetCreature(*me,bossGuid))
                 {
-                    if (!boss->IsAlive()) { SayOwner(me,player,"And he's down for the count! Good going.");bossGuid=0; }
+                    if (!boss->IsAlive()) { WanderingIsle::SayTo(me,player,4);bossGuid=0; }
                     else
                     {
-                        if (!firstTaunt && bossTime>=5632) { firstTaunt=true;SayOwner(me,player,"That all you've got?!"); }
-                        if (!secondTaunt && bossTime>=15272) { secondTaunt=true;SayOwner(me,player,"This monkey's about to get slapped!"); }
+                        if (!firstTaunt && bossTime>=5632) { firstTaunt=true;WanderingIsle::SayTo(me,player,2); }
+                        if (!secondTaunt && bossTime>=15272) { secondTaunt=true;WanderingIsle::SayTo(me,player,3); }
                     }
                 }
                 else bossGuid=0;
@@ -285,7 +283,7 @@ class JiGuardian : public CreatureScript
                 if (player->GetAreaId()!=5831)
                     if (Creature* dock=player->FindNearestCreature(55583,25.0f))
                     {
-                        ending=true;SayOwner(me,player,"See you at the dock!");
+                        ending=true;WanderingIsle::SayTo(me,player,5);
                         player->RemoveAurasDueToSpell(105306);me->CombatStop(true);
                         me->GetMotionMaster()->MovePoint(1,dock->GetPositionX(),dock->GetPositionY(),dock->GetPositionZ());
                         me->DespawnOrUnsummon(5000);return;
@@ -365,12 +363,6 @@ Creature* OwnGuide(Player const* player)
     for (TempSummon* summon : player->GetSummons())
         if (summon && summon->GetEntry()==55744 && summon->IsInWorld() && summon->IsAlive()) return summon;
     return nullptr;
-}
-void SayTo(Creature* actor,Player* player,char const* text)
-{
-    WorldPacket packet;
-    ChatHandler::BuildChatPacket(packet,ChatMsg::CHAT_MSG_MONSTER_SAY,Language::LANG_UNIVERSAL,actor,player,text);
-    player->SendDirectMessage(&packet);
 }
 class ChamberWinds : public CreatureScript
 {
@@ -471,7 +463,7 @@ class PersonalAysa : public CreatureScript
             {
                 if (!me->movespline->Finalized()) return;
                 moving=false;
-                if (stage==Approach) { stage=Intro;timer=1200;SayTo(me,player,"Wait!");return; }
+                if (stage==Approach) { stage=Intro;timer=1200;WanderingIsle::SayTo(me,player,0);return; }
                 if (stage==StepToCover) { stage=FirstWait;me->SetFacingTo(2.426f); }
                 if (stage==FirstCross) { stage=SecondWait;timer=1800;explained=false; }
                 if (stage==SecondCross)
@@ -484,7 +476,7 @@ class PersonalAysa : public CreatureScript
             if (timer>diff) { timer-=diff;return; } timer=0;
             if (stage==Intro)
             {
-                SayTo(me,player,"We need to wait for the winds to settle, then make a break for the cover of the far hallway.");
+                WanderingIsle::SayTo(me,player,1);
                 stage=StepToCover;timer=3900;return;
             }
             if (stage==StepToCover && !moving)
@@ -493,7 +485,7 @@ class PersonalAysa : public CreatureScript
             }
             if (stage==SecondWait && !explained)
             {
-                SayTo(me,player,"Wait for another opening. I'll meet you on the far side.");explained=true;
+                WanderingIsle::SayTo(me,player,2);explained=true;
             }
             if (!WanderingIsle::GuideMayCross(ChamberTime()) || !me->IsWithinDistInMap(player,45.0f)) return;
             if (stage==FirstWait)
@@ -550,7 +542,7 @@ class DafengArrival : public CreatureScript
                 if (Player* player=ObjectAccessor::GetPlayer(*me,it->first))
                     if (player->IsAlive() && me->IsWithinDistInMap(player,20.0f))
                         if (Creature* aysa=me->FindNearestCreature(55595,8.0f))
-                            SayTo(aysa,player,"Dafeng! What's wrong? Why are you hiding back here?");
+                            WanderingIsle::SayTo(aysa,player,0);
                 it=speech.erase(it);
             }
             if (check>diff) { check-=diff;return; } check=250;
@@ -633,10 +625,6 @@ bool OwnerSees(Creature* actor,Player const* player)
 }
 Creature* Boss(WorldObject* actor) { return actor->FindNearestCreature(55786,120.0f); }
 SkiesPhase Phase(Creature* boss) { return boss ? SkiesPhase(boss->AI()->GetData(1)) : SkiesPhase::Defeated; }
-void Say(Creature* actor,Player* player,char const* text)
-{
-    WorldPacket packet;ChatHandler::BuildChatPacket(packet,ChatMsg::CHAT_MSG_MONSTER_SAY,Language::LANG_UNIVERSAL,actor,player,text);player->SendDirectMessage(&packet);
-}
 
 class ZhaoRen : public CreatureScript
 {
@@ -699,17 +687,18 @@ class ZhaoRen : public CreatureScript
                 caster ? caster->GetEntry() : 0,caster && caster->ToPlayer() ? 1u : 0u,me->GetHealth(),me->GetMaxHealth());
             if (++hits==3) praise=1500;
         }
-        void Praise(char const* text)
+        void Praise(uint8 group,uint8 id=0)
         {
             if (Creature* aysa=me->FindNearestCreature(64506,100.0f))
                 for (uint64 guid : contributors)
                     if (Player* player=ObjectAccessor::GetPlayer(*me,guid))
-                        if (Active(player) && player->IsAlive() && me->IsWithinDistInMap(player,100.0f)) Say(aysa,player,text);
+                        if (Active(player) && player->IsAlive() && me->IsWithinDistInMap(player,100.0f))
+                            WanderingIsle::SayTo(aysa,player,group,ChatMsg::CHAT_MSG_MONSTER_SAY,id);
         }
         void Ground()
         {
             phase=SkiesPhase::Ground;++landings;swept=false;groundTimer=WanderingIsle::SkiesStunTime;
-            me->CastSpell(me,125992,true);Praise(landings==1 ? "You've done it!  Now quickly, lets attack it while it's grounded." : "It's down!  Let's finish it off.");
+            me->CastSpell(me,125992,true);Praise(1,landings==1 ? 0 : 1);
         }
         void UpdateAI(uint32 diff) OVERRIDE
         {
@@ -727,7 +716,7 @@ class ZhaoRen : public CreatureScript
             if (phase==SkiesPhase::Flying && !circling && me->movespline->Finalized()) Circle();
             if (praise)
             {
-                if (praise>diff) praise-=diff;else { praise=0;Praise("That's the way to do it!"); }
+                if (praise>diff) praise-=diff;else { praise=0;Praise(0); }
             }
             if (phase==SkiesPhase::Flying && WanderingIsle::SkiesLandingDue(me->GetHealth(),me->GetMaxHealth(),landings))
             {
@@ -1104,14 +1093,6 @@ Creature* Ride(Player const* p)
 {
     auto i=rides.find(p->GetGUID());return i==rides.end() ? nullptr : ObjectAccessor::GetCreature(*p,i->second);
 }
-void Speak(Creature* c,Player* p,char const* words,uint32 sound,bool yell=false)
-{
-    std::string text=words;
-    for (char const* token : {"$n","$p"})
-        for (std::size_t pos=0;(pos=text.find(token,pos))!=std::string::npos;pos+=p->GetName().size()) text.replace(pos,2,p->GetName());
-    WorldPacket packet;ChatHandler::BuildChatPacket(packet,yell ? ChatMsg::CHAT_MSG_MONSTER_YELL : ChatMsg::CHAT_MSG_MONSTER_SAY,Language::LANG_UNIVERSAL,c,p,text);
-    p->SendDirectMessage(&packet);if (sound) p->SendPlaySound(sound,true);
-}
 void StartFor(Player* p)
 {
     if (!p || !p->IsAlive() || p->GetMapId()!=860 || !Eligible(p) || p->IsInCombat() || p->GetVehicle() || Ride(p) || p->GetDistance(Launch)>25.0f) return;
@@ -1281,7 +1262,7 @@ class BalloonVehicle : public CreatureScript
                 BalloonLine const& speech=BalloonLines[line++];
                 Creature* speaker=speech.entry==56660 ? Passenger(BalloonJiSeat) : speech.entry==56661 ? Passenger(BalloonAysaSeat) : ObjectAccessor::GetCreature(*me,voice);
                 if (!speaker) { abort=true;break; }
-                Speak(speaker,p,speech.text,speech.sound,speech.yell);
+                SayTo(speaker,p,speech.group,speech.yell ? ChatMsg::CHAT_MSG_MONSTER_YELL : ChatMsg::CHAT_MSG_MONSTER_SAY);
             }
             if (leg==3 && elapsed>=BalloonFinishTime && me->movespline->Finalized() && line==sizeof(BalloonLines)/sizeof(BalloonLine)) Cleanup(true);
         }
@@ -1345,7 +1326,7 @@ public:
     CreatureAI* GetAI(Creature* c) const OVERRIDE { return new AI(c); }
     bool OnQuestAccept(Player* p,Creature* c,Quest const* q) OVERRIDE
     {
-        if (q->GetQuestId()==BalloonQuest) { Speak(c,p,"Hop in.",0);StartFor(p); }
+        if (q->GetQuestId()==BalloonQuest) { SayTo(c,p,1);StartFor(p); }
         return true;
     }
 };

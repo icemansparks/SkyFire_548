@@ -4,7 +4,6 @@
 */
 
 #include "Chat.h"
-#include "CreatureTextMgr.h"
 #include "GossipDef.h"
 #include "MapManager.h"
 #include "MoveSplineInit.h"
@@ -21,6 +20,7 @@
 #include "TemporarySummon.h"
 #include "Vehicle.h"
 #include "WorldSession.h"
+#include "WanderingIsleText.h"
 #include "zone_wandering_isle.h"
 #include "zone_wandering_isle_north.h"
 #include <algorithm>
@@ -175,6 +175,8 @@ static Move const ReturnMoves[] = {
 
 namespace FusPond
 {
+using WanderingIsle::SayTo;
+
 constexpr uint32 Quest = 29419;
 constexpr uint32 ReturningEntry = 56503;
 
@@ -190,17 +192,6 @@ Creature* ReturningMin(Player const* player)
         if (actor && actor->IsInWorld() && actor->GetEntry() == ReturningEntry)
             return actor;
     return nullptr;
-}
-
-void SayTo(Creature* actor, Player* player, uint8 group, ChatMsg type)
-{
-    if (!player) return;
-    std::string text = sCreatureTextMgr->GetLocalizedChatString(actor->GetEntry(), group, 0,
-        player->GetSession()->GetSessionDbLocaleIndex());
-    if (text.empty()) return;
-    WorldPacket packet;
-    ChatHandler::BuildChatPacket(packet, type, Language::LANG_UNIVERSAL, actor, player, text);
-    player->SendDirectMessage(&packet);
 }
 
 // The static scamps remain available to other players and for supply looting.
@@ -478,6 +469,8 @@ static AmbientSpawn const AmbientSpawns[] = {
 
 namespace Tushui
 {
+using WanderingIsle::SayTo;
+
 constexpr uint32 QuestId = 29414;
 constexpr uint32 Phase = 838;
 constexpr uint32 Cave = 5848;
@@ -504,18 +497,6 @@ bool TurnInAvailable(Player const* player)
 {
     return KeepTurnInDetection(player->GetMapId() == 860, Finished(player),
         player->GetQuestStatus(29522) != QUEST_STATUS_NONE);
-}
-
-void SayTo(Creature* actor, Player* player, uint8 group, ChatMsg type, uint32 sound = 0)
-{
-    if (!actor || !player) return;
-    std::string text = sCreatureTextMgr->GetLocalizedChatString(actor->GetEntry(), group, 0,
-        player->GetSession()->GetSessionDbLocaleIndex());
-    if (text.empty()) return;
-    WorldPacket packet;
-    ChatHandler::BuildChatPacket(packet, type, Language::LANG_UNIVERSAL, actor, player, text);
-    player->SendDirectMessage(&packet);
-    if (sound) actor->PlayDirectSound(sound, player);
 }
 
 void Move(Creature* actor, Route const& route)
@@ -608,7 +589,7 @@ struct GuideAI : PersonalAI
         if (!spoken && age >= 905)
         {
             spoken = true;
-            SayTo(me, player, 0, ChatMsg::CHAT_MSG_MONSTER_SAY, 27397);
+            SayTo(me, player, 0);
         }
         while (route < sizeof(ApproachRoutes) / sizeof(Route) && age >= ApproachRoutes[route].time)
             Move(me, ApproachRoutes[route++]);
@@ -752,7 +733,7 @@ struct MeditationAI : PersonalAI
         if (!intro && age >= 8393)
         {
             intro = true;
-            SayTo(me, player, 0, ChatMsg::CHAT_MSG_MONSTER_SAY, 27398);
+            SayTo(me, player, 0);
         }
         if (!summoned && age >= 8533)
         {
@@ -816,7 +797,7 @@ struct MeditationAI : PersonalAI
         {
             outro = true;
             if (Creature* aysa = me->FindNearestCreature(54567, 8.0f, true))
-                SayTo(aysa, player, 1, ChatMsg::CHAT_MSG_MONSTER_SAY, 27399);
+                SayTo(aysa, player, 1);
         }
         if (completed && age >= 95000)
         {
@@ -975,23 +956,13 @@ void SummonCompanions(Player* player)
             ji->GetMotionMaster()->MovePoint(0, 966.1493f, 3607.0894f, 196.51373f);
 }
 
-void SayTo(Creature* actor, Player* player, char const* line, uint32 sound)
-{
-    std::string text(line);
-    for (size_t at = text.find("$n"); at != std::string::npos; at = text.find("$n", at))
-        text.replace(at, 2, player->GetName());
-    WorldPacket packet;
-    ChatHandler::BuildChatPacket(packet, ChatMsg::CHAT_MSG_MONSTER_SAY,
-        Language::LANG_UNIVERSAL, actor, player, text);
-    player->SendDirectMessage(&packet);
-    actor->PlayDirectSound(sound, player);
-}
-
 bool TryArrival(Player* player)
 {
-    if (!player->IsInWorld() || player->GetMapId() != 860 || !player->IsAlive() ||
-        player->GetQuestStatus(QuestId) != QUEST_STATUS_INCOMPLETE)
+    if (!player->IsInWorld())
         return false;
+
+    bool active = player->GetQuestStatus(QuestId) == QUEST_STATUS_INCOMPLETE;
+    bool onIsland = player->GetMapId() == 860;
 
     // Search the owner's summon list, including followers outside the local
     // grid search radius. Another player's Huo must never satisfy this quest.
@@ -1005,10 +976,11 @@ bool TryArrival(Player* player)
                 follower = summon;
         }
 
-    Creature* master = player->FindNearestCreature(54786, 25.0f, true);
     bool atTemple = player->GetAreaId() == 5820;
+    // This runs every second for each player on the island with this quest: search the grid only when it can matter.
+    Creature* master = active && atTemple ? player->FindNearestCreature(54786, 25.0f, true) : nullptr;
     bool masterNearby = master && player->CanSeeOrDetect(master) && player->IsWithinLOSInMap(master);
-    auto action = WanderingIsle::HuoArrival(true, true, true, hasOwnFollower,
+    auto action = WanderingIsle::HuoArrival(active, player->IsAlive(), onIsland, hasOwnFollower,
         follower != nullptr, atTemple, masterNearby);
     if (action == WanderingIsle::HuoArrivalAction::Summon)
     {
@@ -1023,7 +995,7 @@ bool TryArrival(Player* player)
         return false;
 
     player->KilledMonsterCredit(61128);
-    SayTo(master, player, "Welcome, Huo. The people have missed your warmth.", 27788);
+    WanderingIsle::SayTo(master, player, 0);
     SummonCompanions(player);
     follower->GetMotionMaster()->MovePoint(0, 955.11584f, 3604.04f, 200.71805f);
     follower->DeleteCharmInfo();
@@ -1103,38 +1075,38 @@ class HuoTempleController : public CreatureScript
                 switch (cue)
                 {
                     case 0:
-                        SayTo(master, player, "You have conquered every challenge I put before you, $n. You have found Huo and brought him safely to the temple.", 27789);
+                        WanderingIsle::SayTo(master, player, 1);
                         break;
                     case 1:
-                        SayTo(master, player, "There is a much larger problem we face now, my students. Shen-zin Su is in pain. If we do not act, the very land on which we stand could die, and all of us with it.", 27790);
+                        WanderingIsle::SayTo(master, player, 2);
                         break;
                     case 2:
-                        SayTo(master, player, "We need to speak to Shen-zin Su and discover how to heal it. And to do that, we need the four elemental spirits returned. Huo was the first.", 27791);
+                        WanderingIsle::SayTo(master, player, 3);
                         break;
                     case 3:
-                        SayTo(master, player, "Ji, I'd like you to go to the Dai-Lo Farmstead in search of Wugou, the spirit of earth.", 27792);
+                        WanderingIsle::SayTo(master, player, 4);
                         break;
                     case 4:
                         if (Creature* ji = OwnCompanion(player, 61127))
                         {
-                            SayTo(ji, player, "On it!", 27306);
+                            WanderingIsle::SayTo(ji, player, 0);
                             ji->GetMotionMaster()->MovePoint(1, 950.7555f, 3588.809f, 196.8154f);
                             ji->DespawnOrUnsummon(16000);
                         }
                         break;
                     case 5:
-                        SayTo(master, player, "Aysa, I want you to go to the Singing Pools to find Shu, the spirit of water.", 27793);
+                        WanderingIsle::SayTo(master, player, 5);
                         break;
                     case 6:
                         if (Creature* aysa = OwnCompanion(player, 61126))
                         {
-                            SayTo(aysa, player, "Yes master.", 27406);
+                            WanderingIsle::SayTo(aysa, player, 0);
                             aysa->GetMotionMaster()->MovePoint(2, 943.1327f, 3572.154f, 193.6543f);
                             aysa->DespawnOrUnsummon(18000);
                         }
                         break;
                     case 7:
-                        SayTo(master, player, "And $n, you shall be the hand that guides us all. Speak with me for a moment before you join Aysa at the Singing Pools to the east.", 27794);
+                        WanderingIsle::SayTo(master, player, 6);
                         break;
                 }
             }
