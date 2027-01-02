@@ -2900,6 +2900,10 @@ bool AchievementMgr<T>::AdditionalRequirementsSatisfied(CriteriaEntry const* cri
     if (!list)
         return true;
 
+    // "Heroic" lists both heroic raid sizes: the map has to match one of the difficulties, not all
+    bool hasDifficulty = false;
+    bool difficultyMatches = false;
+
     for (ModifierTreeEntryList::const_iterator iter = list->begin(); iter != list->end(); ++iter)
     {
         ModifierTreeEntry const* tree = (*iter);
@@ -3041,6 +3045,30 @@ bool AchievementMgr<T>::AdditionalRequirementsSatisfied(CriteriaEntry const* cri
                 if (!referencePlayer->GetGroup() || !referencePlayer->GetGroup()->IsGuildGroup(referencePlayer->GetGuildId(), referencePlayer))
                     return false;
                 break;
+            case ACHIEVEMENT_CRITERIA_ADDITIONAL_CONDITION_WORLD_STATE: // 67
+            {
+                // A state no script has set on this map is unknown, not 0: refusing it would make every
+                // achievement without a script impossible.
+                Map const* map = referencePlayer->GetMap();
+                if (map->HasWorldState(reqValue) && !map->GetWorldState(reqValue))
+                    return false;
+                break;
+            }
+            case ACHIEVEMENT_CRITERIA_ADDITIONAL_CONDITION_MAP_DIFFICULTY_ID: // 68
+            {
+                bool const onDifficulty = uint32(referencePlayer->GetMap()->GetDifficulty()) == reqValue;
+                // "Not in raid finder"
+                if (tree->op == MODIFIER_TREE_OPERATOR_NOT)
+                {
+                    if (onDifficulty)
+                        return false;
+                    break;
+                }
+                hasDifficulty = true;
+                if (onDifficulty)
+                    difficultyMatches = true;
+                break;
+            }
             case ACHIEVEMENT_CRITERIA_ADDITIONAL_CONDITION_BATTLE_PET_FAMILY: // 78
                 if (reqValue >= 32 || !(uint32(miscValue2) & (uint32(1) << reqValue)))
                     return false;
@@ -3076,7 +3104,8 @@ bool AchievementMgr<T>::AdditionalRequirementsSatisfied(CriteriaEntry const* cri
                 break;
         }
     }
-    return true;
+
+    return !hasDifficulty || difficultyMatches;
 }
 
 char const* AchievementGlobalMgr::GetCriteriaTypeString(uint32 type)

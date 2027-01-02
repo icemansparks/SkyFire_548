@@ -5,6 +5,15 @@
 
 set(scripts_STAT_SRCS
   ${scripts_STAT_SRCS}
+  Pandaria/SiegeOfNiuzaoTemple/boss_commander_vojak.cpp
+  Pandaria/SiegeOfNiuzaoTemple/boss_commander_vojak_positions.h
+  Pandaria/SiegeOfNiuzaoTemple/boss_vizier_jinbak.cpp
+  Pandaria/SiegeOfNiuzaoTemple/instance_siege_of_niuzao_temple.cpp
+  Pandaria/SiegeOfNiuzaoTemple/siege_of_niuzao_temple.h
+  Pandaria/SiegeOfNiuzaoTemple/siege_of_niuzao_temple_save_data.h
+  Pandaria/SiegeOfNiuzaoTemple/vojak_support.cpp
+  Pandaria/SiegeOfNiuzaoTemple/vojak_support.h
+  Pandaria/SiegeOfNiuzaoTemple/vojak_support_positions.h
   Pandaria/StormstoutBrewery/boss_hoptallus.cpp
   Pandaria/StormstoutBrewery/boss_ook_ook.cpp
   Pandaria/StormstoutBrewery/stormstout_brewery.cpp
